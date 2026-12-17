@@ -62,3 +62,5 @@ Link to the affected examples for inspection. A high count may reflect repeated
 fixtures or logically inconsistent inputs after a flip. It does not estimate how
 often anyone will supply an incorrect fact, or how serious a mistake would be.
 No change to the engine or report command is included.
+
+Numeric thresholds and enum alternatives are in [value-sensitivity.md](value-sensitivity.md).
