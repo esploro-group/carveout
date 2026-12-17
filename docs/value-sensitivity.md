@@ -157,3 +157,42 @@ exercised in a mode, which appear with zero scenarios.
 - With `require_approved = True` an applicable draft rule cannot produce
   compliant, and that mode has 16 scenarios. No trial there produced a
   reversal, which says little about the value tested.
+
+## In `carveout report`
+
+The analysis lives in `carveout.sensitivity`, so an installed `carveout` has it.
+The two scripts above only write its CSV.
+
+```sh
+carveout report us-rule-144 --sensitivity              # top 10 facts per approval mode
+carveout report us-rule-144 --sensitivity --sensitivity-top 5
+carveout report us-rule-144 --sensitivity --json       # every fact, under "sensitivity"
+```
+
+It is off by default because it runs every scenario once for each value tried
+(about seven seconds for `eu-mica-crypto`). Without the flag the report, text
+and JSON, is unchanged. Each mode lists its facts by direct reversals, then by
+distinct scenarios with a reversal. Booleans, numbers and enums share one
+table. The columns are:
+
+- `scen`: distinct scenarios the fact was changed in, not trials.
+- `rev.in`: distinct scenarios whose verdict reversed in some trial.
+- `rev`: reversing trials. `scope`: trials entering or leaving not_applicable.
+- `->rev` and `rev->`: trials entering and leaving review.
+
+Facts no scenario of a mode changed are listed as not tested. Example, with
+`--sensitivity-top 5`:
+
+```
+Sensitivity, require_approved=false (37 scenarios): facts with the most direct reversals
+  fact                                         kind      scen rev.in   rev scope ->rev rev->
+  holding.full_months_elapsed                  number      36     15    23     0     2     6
+  sale.part_of_evasion_plan                    boolean     36     13    13     0     0     6
+  issuer.filed_reports_12m                     boolean     36     11    11     0     0     7
+  issuer.reporting_90d                         boolean     36     10    10     0     0     7
+  form144.filed                                boolean     29      9     9     0     0     6
+  ... 19 more facts in --json
+  scen: distinct scenarios the fact was changed in. rev.in: distinct scenarios whose verdict reversed.
+  rev: reversing trials. ->rev, rev->: trials entering and leaving review.
+  Synthetic scenarios, draft rules, one fact changed at a time: not error rates.
+```

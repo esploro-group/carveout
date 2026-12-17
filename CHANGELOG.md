@@ -24,6 +24,9 @@ First public version.
   `us-rule-144`, `us-market-access` and `us-sec-offerings`.
 - `carveout` CLI (`packs`, `lint`, `report`, `explain`, `check`, `ingest`, `export-lean`,
   `certify`, `mcp`) and a read-only MCP server.
+- `carveout report --sensitivity` (`--sensitivity-top N`): per approval mode, the facts whose change
+  reverses a bundled scenario's verdict most often, with distinct scenarios tested and the facts no
+  scenario tested; `--json` adds a `sensitivity` key. The analysis is `carveout.sensitivity`.
 - `carveout demo`: a guided tour of every verdict on bundled UK, EU and US packs, offline, with
   the cited verbatim text, decision ids, delegation and, if Lean is installed, a certificate.
 - `carveout guide` (`--json`): stable usage for people and coding agents. Bare `carveout` prints

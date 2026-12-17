@@ -2,7 +2,8 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
-from scripts import boolean_sensitivity as bs
+
+from carveout import sensitivity as bs
 
 
 @pytest.mark.parametrize(
@@ -46,7 +47,7 @@ def test_coverage_and_modes(monkeypatch):
         )
 
     monkeypatch.setattr(bs, "check", check)
-    assert list(bs.rows(pack)) == [
+    assert list(bs.boolean_rows(pack)) == [
         (True, "x", 1, 1, 0, 0, 0, 1),
         (True, "y", 1, 0, 0, 0, 0, 0),
         (False, "x", 2, 2, 2, 0, 0, 0),
@@ -55,4 +56,4 @@ def test_coverage_and_modes(monkeypatch):
     assert facts["x"] is True and facts["y"] is False
     pack.scenarios[0].expect.verdict = "compliant"
     with pytest.raises(ValueError, match="expected compliant"):
-        list(bs.rows(pack))
+        list(bs.boolean_rows(pack))

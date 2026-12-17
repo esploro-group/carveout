@@ -53,14 +53,13 @@ modes cannot be attributed to the setting alone.
 | us-sec-offerings | 153 | 52 | 14 | 16 | 10 | 20 |
 | Total | 22105 | 7660 | 2805 | 1126 | 1021 | 3078 |
 
-## Suggested report view
+## In `carveout report`
 
-In `carveout report`, offer a separate optional table per approval mode.
-Show each fact with its reversal count, scenarios tested, applicability changes
-and transitions into and out of review. Mark untested facts explicitly.
-Link to the affected examples for inspection. A high count may reflect repeated
-fixtures or logically inconsistent inputs after a flip. It does not estimate how
-often anyone will supply an incorrect fact, or how serious a mistake would be.
-No change to the engine or report command is included.
+`carveout report <pack> --sensitivity` shows these counts, with the numeric and
+enum counts from [value-sensitivity.md](value-sensitivity.md), in one table per
+approval mode. See that page for the columns and an example. A high count may
+reflect repeated fixtures or logically inconsistent inputs after a flip. It
+does not estimate how often anyone will supply an incorrect fact, or how serious
+a mistake would be.
 
 Numeric thresholds and enum alternatives are in [value-sensitivity.md](value-sensitivity.md).

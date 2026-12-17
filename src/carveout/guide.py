@@ -97,7 +97,8 @@ GUIDE: dict[str, Any] = {
         },
         {
             "name": "report",
-            "usage": "carveout report <pack> [--no-scenarios] [--json]",
+            "usage": "carveout report <pack> [--no-scenarios] [--json] "
+            "[--sensitivity [--sensitivity-top N]]",
             "does": "Coverage: rules by status, carve-outs encoded/marked/excluded with "
             "reasons, unhandled markers, scenarios, lint.",
             "json": True,

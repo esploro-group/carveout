@@ -26,6 +26,7 @@ from .dsl import PackError, list_packs, load_pack, resolve_pack
 from .engine import InputError, PackInvalid, check
 from .lint import explain_rule, lint_pack, pack_report
 from .model import Pack, Verdict
+from .sensitivity import sensitivity_report
 
 app = typer.Typer(
     add_completion=False,
@@ -297,10 +298,31 @@ def report(
     corpus: CorpusOpt = None,
     as_json: JsonOpt = False,
     scenarios: Annotated[bool, typer.Option(help="Run scenario files")] = True,
+    sensitivity: Annotated[
+        bool,
+        typer.Option(
+            "--sensitivity",
+            help="Add which single facts reverse a bundled scenario's verdict (runs every "
+            "scenario many times)",
+        ),
+    ] = False,
+    sensitivity_top: Annotated[
+        int,
+        typer.Option(
+            "--sensitivity-top", min=1, help="Facts shown per approval mode in the text report"
+        ),
+    ] = 10,
 ) -> None:
     """Coverage report: rules by status, exceptions by status with reasons, unhandled markers."""
     p = _load(pack, corpus, as_json)
     rep = pack_report(p, run_scenarios=scenarios)
+    sens = None
+    if sensitivity:
+        try:
+            sens = sensitivity_report(p)
+        except (ValueError, InputError, PackInvalid) as e:
+            raise _fail(f"error: sensitivity: {e}", as_json=as_json, kind="pack_error") from e
+        rep["sensitivity"] = sens
     if as_json:
         _dump(rep)
         return
@@ -341,6 +363,44 @@ def report(
     for i in errs:
         loc = ": ".join(x for x in (i["file"], i["rule_id"]) if x)
         typer.echo(f"  {loc}: [{i['code']}] {i['message']}")
+    if sens is not None:
+        _echo_sensitivity(sens, sensitivity_top)
+
+
+def _echo_sensitivity(sens: dict[str, Any], top: int) -> None:
+    w = textwrap.TextWrapper(width=96, initial_indent="  ", subsequent_indent="    ")
+    for mode in sens["modes"].values():
+        typer.echo(
+            f"Sensitivity, require_approved={str(mode['require_approved']).lower()} "
+            f"({mode['scenarios']} scenarios): facts with the most direct reversals"
+        )
+        shown = [r for r in mode["facts"] if r["scenarios"]][:top]
+        if shown:
+            typer.echo(
+                f"  {'fact':44s} {'kind':8s} {'scen':>5s} {'rev.in':>6s} {'rev':>5s} "
+                f"{'scope':>5s} {'->rev':>5s} {'rev->':>5s}"
+            )
+        for r in shown:
+            typer.echo(
+                f"  {r['fact'][:44]:44s} {r['kind']:8s} {r['scenarios']:5d} "
+                f"{r['scenarios_reversed']:6d} {r['reversals']:5d} {r['scope']:5d} "
+                f"{r['to_review']:5d} {r['from_review']:5d}"
+            )
+        if len(mode["facts"]) > len(shown):
+            typer.echo(f"  ... {len(mode['facts']) - len(shown)} more facts in --json")
+        if mode["untested"]:
+            typer.echo(
+                w.fill(
+                    f"Not tested in any scenario ({len(mode['untested'])}): "
+                    + ", ".join(mode["untested"])
+                )
+            )
+    typer.echo(
+        "  scen: distinct scenarios the fact was changed in. rev.in: distinct scenarios whose "
+        "verdict reversed."
+    )
+    typer.echo("  rev: reversing trials. ->rev, rev->: trials entering and leaving review.")
+    typer.echo(f"  {sens['caveat']}")
 
 
 @app.command()
