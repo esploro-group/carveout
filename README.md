@@ -522,7 +522,7 @@ check it). Exported Lean projects import `Lexcore.Core`. The `us-rule-144` and
 them, and every certificate of those packs proves lexcore's verdict too. See
 [docs/lexcore.md](docs/lexcore.md).
 
-Vendored lexcore commit: `c10ec9867a1d3c25886edc386a6ec8f9f907f43a`. To bump it, pull lexcore and
+Vendored lexcore commit: `36ce130a2ae2a9fb4975d60f287772b9300d2f88`. To bump it, pull lexcore and
 run `uv run python scripts/sync_lexcore.py --from <lexcore checkout>`. Then update this line and
 the one in docs/lexcore.md, and commit. Do not edit `vendor/lexcore/` by hand.
 

@@ -96,3 +96,6 @@ First public version.
 - Loading a malformed pack raises `PackError` instead of crashing when a scenario's `name` is
   not a string or a YAML file is nested too deeply to parse; a property test now damages the
   shipped packs and checks this (#47).
+- `carveout ingest` no longer holds a whole response in memory: lexcore's fetcher (vendored at
+  lexcore `36ce130`) stops reading once a body passes 1 GiB after gzip decompression, with a
+  `FetchTooLarge` error. `LEXCORE_INGEST_MAX_BYTES` changes the limit (#46).

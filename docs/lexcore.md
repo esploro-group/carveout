@@ -5,7 +5,7 @@ by sha256, formalises provisions in Lean 4, and records an observation for each 
 choice. carveout builds on it in four places. Both repositories are private for now, so carveout
 vendors a snapshot of lexcore in `vendor/lexcore/` instead of fetching it.
 
-**Vendored lexcore commit: `c10ec9867a1d3c25886edc386a6ec8f9f907f43a`**
+**Vendored lexcore commit: `36ce130a2ae2a9fb4975d60f287772b9300d2f88`**
 (`vendor/lexcore/LEXCORE_COMMIT`; `tests/test_vendor_lexcore.py` checks that this line matches).
 
 ## 1. The corpus
@@ -24,7 +24,9 @@ No shipped pack reads `tests/`. The paraphrases in `tests/fixtures/corpus/` are 
 ## 2. Python
 
 `carveout.corpus`, `carveout.provenance` and `carveout.ingest` re-export lexcore's corpus model,
-hashing and ingestion. `carveout ingest` runs lexcore's connectors.
+hashing and ingestion. `carveout ingest` runs lexcore's connectors. Their fetcher streams each
+response and stops once the body passes 1 GiB, counted after gzip is decompressed, with a
+`FetchTooLarge` error. Set `LEXCORE_INGEST_MAX_BYTES` to change the limit.
 
 ## 3. The Lean semantics
 

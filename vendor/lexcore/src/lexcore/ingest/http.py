@@ -4,6 +4,11 @@ backoff, and a raw-download cache outside the repository.
 Cache layout: ``<cache_dir>/<host>/<sha256(url + accept)>.body`` plus ``.meta.json`` holding the
 final URL, status, content type and ``retrieved_at``. Cached responses are reused until the caller
 asks for ``refresh=True``, so re-ingestion is reproducible offline.
+
+Every response is streamed, and reading stops once its body passes ``max_bytes`` (default
+``DEFAULT_MAX_BYTES``, or ``$LEXCORE_INGEST_MAX_BYTES``). The limit counts the body after gzip is
+decoded, so a small compressed response cannot expand past it. A response over the limit raises
+``FetchTooLarge``, which names the URL and the limit, and nothing is cached.
 """
 
 from __future__ import annotations
@@ -13,6 +18,7 @@ import json
 import os
 import time
 import urllib.robotparser
+import zlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +26,11 @@ from urllib.parse import urlsplit
 
 USER_AGENT = "lexcore-fetch/0.1 (+https://github.com/esploro-group/lexcore)"
 DEFAULT_MIN_INTERVAL = 1.0  # seconds between requests to one host, unless robots asks for more
+# Per response body, after gzip is decoded. Measured on 2026-12-18 (lexcore fetch --all on an empty
+# cache): the largest whole file fetched is the HK e-Legislation ZIP, 560,591,115 bytes, which is
+# read only by Range (largest part 522,751 bytes); the largest full response is 3,374,465 bytes.
+# 1 GiB still fits the whole ZIP, so a server that ignored Range would not break the build.
+DEFAULT_MAX_BYTES = 1024 * 1024 * 1024
 
 
 class FetchError(RuntimeError):
@@ -32,6 +43,68 @@ class FetchBlocked(FetchError):
 
 class FetchRateLimited(FetchBlocked):
     """The source kept answering HTTP 429 (too many requests) after polite retries."""
+
+
+class FetchTooLarge(FetchError):
+    """A response body passed the size limit. Not retried: the same URL would do it again."""
+
+
+def default_max_bytes() -> int:
+    env = os.environ.get("LEXCORE_INGEST_MAX_BYTES")
+    return int(env) if env else DEFAULT_MAX_BYTES
+
+
+def _too_large(url: str, limit: int) -> FetchTooLarge:
+    return FetchTooLarge(
+        f"response from {url} is larger than the {limit:,}-byte limit "
+        "(set max_bytes, or LEXCORE_INGEST_MAX_BYTES, to raise it)"
+    )
+
+
+def _read_body(r, url: str, limit: int) -> bytes:
+    """The body of a streamed httpx response, decoded, stopping once it passes ``limit``."""
+    if r.is_stream_consumed:  # already read into memory (a test transport with fixed content)
+        if len(r.content) > limit:
+            raise _too_large(url, limit)
+        return r.content
+    encoding = r.headers.get("content-encoding", "").strip().lower()
+    if encoding in ("", "identity"):
+        declared = r.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > limit:
+            raise _too_large(url, limit)
+        chunks, size = [], 0
+        for chunk in r.iter_raw():
+            size += len(chunk)
+            if size > limit:
+                raise _too_large(url, limit)
+            chunks.append(chunk)
+        return b"".join(chunks)
+    if encoding in ("gzip", "x-gzip"):
+        # Decode here rather than in httpx, so no chunk is ever expanded past the limit.
+        d = zlib.decompressobj(zlib.MAX_WBITS | 16)
+        out = bytearray()
+        for chunk in r.iter_raw():
+            data = chunk
+            while data and not d.eof:
+                out += d.decompress(data, limit + 1 - len(out))
+                if len(out) > limit:
+                    raise _too_large(url, limit)
+                data = d.unconsumed_tail
+            if d.eof:
+                break
+        if not d.eof:
+            out += d.flush()
+            if len(out) > limit:
+                raise _too_large(url, limit)
+        return bytes(out)
+    # Any other encoding (we only ask for gzip): let httpx decode, checking chunk by chunk.
+    chunks, size = [], 0
+    for chunk in r.iter_bytes():
+        size += len(chunk)
+        if size > limit:
+            raise _too_large(url, limit)
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def default_cache_dir() -> Path:
@@ -71,6 +144,7 @@ class Fetcher:
         timeout: float = 90.0,
         retries: int = 4,
         user_agent: str = USER_AGENT,
+        max_bytes: int | None = None,
     ) -> None:
         self.cache_dir = Path(cache_dir) if cache_dir else default_cache_dir()
         self.offline = offline
@@ -79,6 +153,7 @@ class Fetcher:
         self.timeout = timeout
         self.retries = retries
         self.user_agent = user_agent
+        self.max_bytes = default_max_bytes() if max_bytes is None else max_bytes
         self._client = None
         self._last_request: dict[str, float] = {}
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
@@ -169,18 +244,29 @@ class Fetcher:
         for attempt in range(self.retries + 1):
             self._wait(host)
             try:
-                r = self._http().get(url, headers={"Accept": accept, **(headers or {})})
+                with self._http().stream(
+                    "GET", url, headers={"Accept": accept, **(headers or {})}
+                ) as r:
+                    status = r.status_code
+                    content_type = r.headers.get("content-type", "")
+                    retry_after = r.headers.get("retry-after", "")
+                    # 206: the partial content a Range request asked for (HK e-Legislation ZIPs).
+                    ok = status == 200 or (status == 206 and "Range" in (headers or {}))
+                    returned = status in (401, 403, 404, 410, 451) or (
+                        status == 202 and attempt >= 1
+                    )
+                    body = _read_body(r, url, self.max_bytes) if ok or returned else b""
+                    final_url = str(r.url)
             except (httpx.TransportError, httpx.TimeoutException) as exc:
                 last_exc = exc
             else:
-                # 206: the partial content a Range request asked for (HK e-Legislation ZIPs).
-                if r.status_code == 200 or (r.status_code == 206 and "Range" in (headers or {})):
+                if ok:
                     resp = Response(
                         url=url,
-                        final_url=str(r.url),
-                        status=r.status_code,
-                        content_type=r.headers.get("content-type", ""),
-                        content=r.content,
+                        final_url=final_url,
+                        status=status,
+                        content_type=content_type,
+                        content=body,
                         retrieved_at=utc_now(),
                         from_cache=False,
                     )
@@ -199,27 +285,16 @@ class Fetcher:
                         )
                     )
                     return resp
-                if r.status_code in (401, 403, 404, 410, 451) or (
-                    r.status_code == 202 and attempt >= 1
-                ):
+                if returned:
                     # 202 with an HTML body is how EUR-Lex serves its bot challenge.
-                    return Response(
-                        url,
-                        str(r.url),
-                        r.status_code,
-                        r.headers.get("content-type", ""),
-                        r.content,
-                        utc_now(),
-                        False,
-                    )
-                if r.status_code == 429:
+                    return Response(url, final_url, status, content_type, body, utc_now(), False)
+                if status == 429:
                     last_exc = FetchRateLimited(f"HTTP 429 (rate limited) for {url}")
-                    retry_after = r.headers.get("retry-after", "")
                     if retry_after.isdigit() and attempt < self.retries:
                         time.sleep(min(120, int(retry_after)))
                         continue
                 else:
-                    last_exc = FetchError(f"HTTP {r.status_code} for {url}")
+                    last_exc = FetchError(f"HTTP {status} for {url}")
             if attempt < self.retries:
                 time.sleep(min(60, 2 ** (attempt + 1)))
         if isinstance(last_exc, FetchRateLimited):
