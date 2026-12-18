@@ -9,6 +9,7 @@ Trust model: the client is not trusted with the filesystem. ``pack`` must be a b
 on the pack search path (``$CARVEOUT_PACKS_PATH``, ``./packs``, the bundled packs); paths are
 rejected. Results and error messages carry no absolute server paths: rule and lint locations are
 relative to the pack root, and anything else that looks like an absolute path becomes ``<path>``.
+``check_action`` refuses ``facts`` larger than 256 KiB as JSON (``safety.MAX_FACTS_BYTES``).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from .dsl import PackError, list_packs, load_pack
 from .engine import InputError, PackInvalid, check
 from .lint import explain_rule as _explain_rule
 from .lint import lint_pack as _lint_pack
-from .safety import public_error, resolve_pack_id, scrub
+from .safety import check_facts_size, public_error, resolve_pack_id, scrub
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -79,6 +80,7 @@ def check_action(pack: str, facts: dict[str, Any], require_approved: bool = True
     unknown facts and unencoded exceptions behind any escalation, and a content-addressed
     decision_id. Proceed only if verdict == "compliant".
     """
+    check_facts_size(facts)
     p = _load(pack)
     return check(p, facts, require_approved=require_approved).to_record()
 

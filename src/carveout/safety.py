@@ -8,11 +8,13 @@ filesystem. The servers answer clients they do not control, so they:
   from an arbitrary directory;
 - keep the server's absolute paths out of what they return (:func:`redact`, :func:`scrub`):
   error messages, rule source files and lint locations become paths relative to the pack root,
-  and any other absolute path becomes ``<path>``.
+  and any other absolute path becomes ``<path>``;
+- refuse ``facts`` larger than :data:`MAX_FACTS_BYTES` (:func:`check_facts_size`).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
@@ -23,6 +25,11 @@ from .dsl import PACK_FILE, PackError, list_packs, pack_search_dirs
 # A bare pack id: letters, digits, '.', '_' and '-', starting with a letter or digit. No
 # separators, no '..', at most 128 characters.
 PACK_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+
+# The most facts a server accepts for one check, measured as compact UTF-8 JSON. The bundled
+# packs need a few hundred bytes; the limit only stops a client from making the server hold and
+# walk an arbitrarily large payload.
+MAX_FACTS_BYTES = 256 * 1024
 
 
 class PackNotFound(PackError):
@@ -58,6 +65,19 @@ def resolve_pack_id(pack_id: object) -> Path:
         if (d / pack_id / PACK_FILE).is_file():
             return d / pack_id
     raise PackNotFound(f"pack {pack_id!r} not found (available: {ids})")
+
+
+def check_facts_size(facts: object, limit: int | None = None) -> None:
+    """Raise ``ValueError`` if ``facts``, as compact UTF-8 JSON, is larger than ``limit`` bytes
+    (default :data:`MAX_FACTS_BYTES`). The message gives the size and the limit, nothing else."""
+    limit = MAX_FACTS_BYTES if limit is None else limit
+    try:
+        text = json.dumps(facts, ensure_ascii=False, separators=(",", ":"), default=str)
+    except RecursionError:
+        raise ValueError("facts are nested too deeply") from None
+    size = len(text.encode())
+    if size > limit:
+        raise ValueError(f"facts are too large: {size:,} bytes as JSON, the limit is {limit:,}")
 
 
 # ---------------------------------------------------------------------------

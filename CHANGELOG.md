@@ -89,6 +89,8 @@ First public version.
 
 - The MCP tools accept only bare pack ids and keep server paths out of results and errors
   (part of #28).
+- The MCP tool `check_action` refuses `facts` larger than 256 KiB as JSON with a clear error, the
+  same limit the web UI applies (#28).
 - Lean certificates for large packs (`uk-financial-promotion`) no longer hit the default
   `maxRecDepth`.
 - `carveout certify --expect violation`: a bare, unquoted verdict is accepted, as documented,

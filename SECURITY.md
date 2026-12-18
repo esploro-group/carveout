@@ -30,6 +30,8 @@ clients they do not control, so:
   on the pack search path (`$CARVEOUT_PACKS_PATH`, `./packs`, the bundled packs), never a
   filesystem path, and keep the server's absolute paths out of results and error messages
   (`src/carveout/safety.py`);
+- both refuse `facts` larger than 256 KiB, measured as compact UTF-8 JSON
+  (`safety.MAX_FACTS_BYTES`), with an error that gives the size and the limit;
 - the web UI binds to 127.0.0.1 by default, accepts only loopback `Host` headers when it does
   (against DNS rebinding), only takes JSON request bodies (so a cross-site form cannot post to
   it), limits their size, and sends a strict Content-Security-Policy. It is read-only apart from

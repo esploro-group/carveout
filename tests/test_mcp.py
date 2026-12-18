@@ -133,3 +133,39 @@ def test_redact_keeps_provision_ids():
     pid = "legislation-uk:ukpga/2000/8/section/21(1)"
     assert redact(f"cites {pid}") == f"cites {pid}"
     assert redact("cannot read '/srv/secret/packs/x/pack.yaml'") == "cannot read '<path>'"
+
+
+def test_mcp_rejects_oversized_facts():
+    from carveout.safety import MAX_FACTS_BYTES
+
+    big = {"product.kind": "x" * (MAX_FACTS_BYTES + 1)}
+    msg = call_error("check_action", {"pack": "uk-crypto-promotions", "facts": big})
+    assert "facts are too large" in msg and f"{MAX_FACTS_BYTES:,}" in msg
+    _assert_no_server_paths(msg)
+
+
+def test_mcp_facts_limit_is_measured_as_json(monkeypatch):
+    from carveout import safety
+
+    facts = {"product.kind": "qualifying_cryptoasset"}
+    size = len(json.dumps(facts, separators=(",", ":")).encode())
+    monkeypatch.setattr(safety, "MAX_FACTS_BYTES", size)
+    rec = call(
+        "check_action", {"pack": "uk-crypto-promotions", "facts": facts, "require_approved": False}
+    )
+    assert rec["verdict"] == "escalate"
+    monkeypatch.setattr(safety, "MAX_FACTS_BYTES", size - 1)
+    msg = call_error("check_action", {"pack": "uk-crypto-promotions", "facts": facts})
+    assert f"facts are too large: {size:,} bytes" in msg
+
+
+def test_facts_nested_too_deeply_are_refused():
+    from carveout.safety import check_facts_size
+
+    deep: dict = {}
+    node = deep
+    for _ in range(100_000):
+        node["a"] = {}
+        node = node["a"]
+    with pytest.raises(ValueError, match="nested too deeply"):
+        check_facts_size(deep)

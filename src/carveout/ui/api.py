@@ -17,7 +17,7 @@ from ..dsl import load_pack
 from ..engine import check, effective_status, evaluate_rule, normalise_facts
 from ..lint import explain_rule, lint_pack, pack_report
 from ..model import Pack, Verdict
-from ..safety import available_pack_ids, resolve_pack_id, scrub
+from ..safety import MAX_FACTS_BYTES, available_pack_ids, resolve_pack_id, scrub
 from ..tour import STEPS
 
 CAVEAT = (
@@ -34,7 +34,6 @@ SOURCES = {
     "fca": "FCA Handbook",
 }
 
-MAX_FACTS_BYTES = 256 * 1024
 
 _lock = threading.Lock()
 _packs: dict[str, Pack] = {}
