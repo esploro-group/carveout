@@ -93,3 +93,6 @@ First public version.
   `maxRecDepth`.
 - `carveout certify --expect violation`: a bare, unquoted verdict is accepted, as documented,
   instead of failing with a JSON decode error.
+- Loading a malformed pack raises `PackError` instead of crashing when a scenario's `name` is
+  not a string or a YAML file is nested too deeply to parse; a property test now damages the
+  shipped packs and checks this (#47).

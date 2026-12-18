@@ -6,17 +6,25 @@ facts give violation, escalate or not_applicable, no erasure of facts gives comp
 violation never becomes compliant.
 """
 
+import contextlib
+import copy
+import os
+import shutil
+import tempfile
 from functools import cache
+from pathlib import Path
 
-from hypothesis import given, settings
+import pytest
+import yaml
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from carveout.dsl import load_pack
+from carveout.dsl import PackError, load_pack
 from carveout.engine import check, eval_condition
 from carveout.model import AllOf, AnyOf, Cmp, Eq, FactRef, In, Not, Tri, Verdict
 from carveout.provenance import text_sha256
 
-from .conftest import PACKS, make_pack
+from .conftest import PACKS, REPO, make_pack
 
 BOOLS = ["a", "b", "c"]
 ENUM_VALUES = ["x", "y", "z"]
@@ -155,3 +163,142 @@ def test_shipped_scenarios_fail_closed_under_erasure(data):
     partial = check(pack, {k: v for k, v in sc.facts.items() if k not in drop}, require_approved=ra)
     if partial.verdict is Verdict.COMPLIANT:
         assert full.verdict is Verdict.COMPLIANT
+
+
+# --------------------------------------------------------------------------- malformed packs
+#
+# Packs decide compliance outcomes, so a malformed pack must fail with a PackError naming the
+# file, never with another exception. The test copies the shipped packs to a temporary directory,
+# damages one YAML file of one pack (drops keys, puts wrong types in, adds unknown keys and
+# operators, delegates to other packs, including itself, which makes delegation cycles) and loads
+# that pack again.
+
+
+@cache
+def _pack_files():
+    """{pack dir name: {relative path: parsed YAML}} for the shipped packs."""
+    out = {}
+    for d in sorted(PACKS.iterdir()):
+        if (d / "pack.yaml").is_file():
+            out[d.name] = {
+                f.relative_to(d).as_posix(): yaml.safe_load(f.read_text(encoding="utf-8"))
+                for f in sorted(d.rglob("*.yaml"))
+                if f.parts[len(d.parts)] in ("pack.yaml", "rules", "exceptions", "scenarios")
+            }
+    return out
+
+
+PACK_IDS = sorted(_pack_files())
+junk_values = st.one_of(
+    st.none(),
+    st.booleans(),
+    st.integers(-2, 2),
+    st.floats(allow_nan=False, allow_infinity=False),
+    st.text(max_size=4),
+    st.just([]),
+    st.just({}),
+    st.just(["a", 1]),
+    st.just({"zz_unknown_op": ["a", 1]}),
+    st.just({"eq": ["a"]}),
+    st.just({"in": ["a", "b"]}),
+    st.just({"all": "a"}),
+    st.just({"not": []}),
+    st.just({"use": "zz-no-such-exception"}),
+    st.tuples(
+        st.sampled_from([*PACK_IDS, "zz-no-such-pack"]), st.sampled_from(["compliant", "x"])
+    ).map(lambda t: {"pack": list(t)}),
+)
+
+
+def _paths(node, path=()):
+    """Every path below the root of a YAML document."""
+    if isinstance(node, dict):
+        items = node.items()
+    elif isinstance(node, list):
+        items = enumerate(node)
+    else:
+        return
+    for k, v in items:
+        yield (*path, k)
+        yield from _paths(v, (*path, k))
+
+
+@st.composite
+def damaged_pack(draw):
+    # junk_values hands out the same list or dict object on every draw (st.just), and the
+    # edits below change what they are given, so each drawn value is copied first.
+    pack = draw(st.sampled_from(PACK_IDS))
+    files = _pack_files()[pack]
+    name = draw(st.sampled_from(sorted(files)))
+    doc = copy.deepcopy(files[name])
+    for _ in range(draw(st.integers(1, 4))):
+        paths = list(_paths(doc))
+        if not paths:
+            doc = copy.deepcopy(draw(junk_values))
+            continue
+        path = draw(st.sampled_from(paths))
+        parent = doc
+        for k in path[:-1]:
+            parent = parent[k]
+        action = draw(st.sampled_from(["drop", "replace", "add_key"]))
+        if action == "drop":
+            del parent[path[-1]]
+        elif action == "add_key" and isinstance(parent, dict):
+            parent["zz_unknown_key"] = copy.deepcopy(draw(junk_values))
+        else:
+            parent[path[-1]] = copy.deepcopy(draw(junk_values))
+    return pack, name, doc
+
+
+@given(damaged_pack())
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+def test_damaged_pack_loads_or_raises_pack_error(damaged):
+    pack, name, doc = damaged
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        shutil.copytree(PACKS, root / "packs")
+        # Packs find the vendored corpus by a path relative to themselves.
+        os.symlink(REPO / "vendor", root / "vendor", target_is_directory=True)
+        (root / "packs" / pack / name).write_text(yaml.safe_dump(doc), encoding="utf-8")
+        with contextlib.suppress(PackError):
+            load_pack(root / "packs" / pack)
+
+
+def _write_minimal_pack(d: Path, rules: str, scenarios: str | None = None) -> None:
+    (d / "rules").mkdir(parents=True)
+    (d / "pack.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "pack": "p",
+                "version": "0",
+                "title": "t",
+                "corpus": [],
+                "facts": {"a": {"type": "bool"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (d / "rules" / "r.yaml").write_text(rules, encoding="utf-8")
+    if scenarios is not None:
+        (d / "scenarios").mkdir()
+        (d / "scenarios" / "s.yaml").write_text(scenarios, encoding="utf-8")
+
+
+RULE = '- {id: r, title: t, cites: ["x:1"], applies: a, violated: a}\n'
+
+
+def test_scenario_with_a_non_string_name_raises_pack_error(tmp_path):
+    """Found with the property test above: the error message joined a mapping name into a string."""
+    _write_minimal_pack(tmp_path, RULE, "- {name: {x: 1}, facts: {a: true}}\n")
+    with pytest.raises(PackError) as e:
+        load_pack(tmp_path)
+    assert e.value.rule_id is None
+
+
+def test_deeply_nested_yaml_raises_pack_error(tmp_path):
+    violated = "a"
+    for _ in range(5000):
+        violated = "{not: " + violated + "}"
+    _write_minimal_pack(tmp_path, RULE.replace("violated: a", "violated: " + violated))
+    with pytest.raises(PackError, match="nested too deeply"):
+        load_pack(tmp_path)

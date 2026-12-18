@@ -51,6 +51,8 @@ def _read_yaml(path: Path) -> Any:
             return yaml.safe_load(fh)
     except yaml.YAMLError as e:
         raise PackError(f"invalid YAML: {e}", file=str(path)) from e
+    except RecursionError as e:
+        raise PackError("invalid YAML: nested too deeply", file=str(path)) from e
 
 
 def _fmt_validation(e: ValidationError) -> str:
@@ -201,10 +203,11 @@ def parse_rules(
 def parse_scenarios(data: Any, file: str | None = None) -> list[Scenario]:
     out = []
     for raw in _items(data, Path(file or "<memory>"), "scenario"):
+        name = raw.get("name") if isinstance(raw.get("name"), str) else None
         try:
             sc = Scenario.model_validate(raw)
         except ValidationError as e:
-            raise PackError(_fmt_validation(e), file=file, rule_id=raw.get("name")) from e
+            raise PackError(_fmt_validation(e), file=file, rule_id=name) from e
         sc._source_file = file
         out.append(sc)
     return out
