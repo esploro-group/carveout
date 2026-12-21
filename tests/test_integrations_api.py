@@ -59,6 +59,26 @@ def test_load_pack_by_id_or_directory():
         carveout.load_pack("no-such-pack")
 
 
+def test_load_pack_and_check_expect_digest():
+    expected = carveout.check(
+        carveout.load_pack("us-rule-144"), RULE_144_FACTS, require_approved=False
+    ).pack_digest
+    pinned = carveout.load_pack("us-rule-144", expect_digest=f" {expected.upper()} ")
+    decision = carveout.check(
+        pinned, RULE_144_FACTS, require_approved=False, expect_digest=expected
+    )
+    assert decision.pack_digest == expected
+
+    wrong = "0" * 64
+    with pytest.raises(carveout.PackError) as exc:
+        carveout.load_pack("us-rule-144", expect_digest=wrong)
+    assert wrong in str(exc.value) and expected in str(exc.value)
+
+    with pytest.raises(carveout.PackError) as exc:
+        carveout.check(pinned, RULE_144_FACTS, require_approved=False, expect_digest="")
+    assert "<empty>" in str(exc.value) and expected in str(exc.value)
+
+
 def test_check_decision_findings_and_errors():
     pack = carveout.load_pack("us-rule-144")
     d = carveout.check(pack, RULE_144_FACTS, require_approved=False)

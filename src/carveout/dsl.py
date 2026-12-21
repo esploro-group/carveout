@@ -28,6 +28,7 @@ from pydantic import ValidationError
 
 from .corpus import Corpus
 from .model import Pack, Rule, RuleException, Scenario
+from .provenance import pack_digest
 
 PACK_FILE = "pack.yaml"
 ENV_PACKS = "CARVEOUT_PACKS_PATH"
@@ -288,10 +289,34 @@ def corpus_roots_for(
     return roots
 
 
-def load_pack(path: str | Path, corpus_roots: Sequence[str | Path] = ()) -> Pack:
+def check_pack_digest(pack: Pack, expect_digest: str, *, computed: str | None = None) -> str:
+    """Fail closed unless ``pack`` matches ``expect_digest`` (case-insensitive hex sha256)."""
+    want = expect_digest.strip().lower()
+    actual = computed if computed is not None else pack_digest(pack)
+    if not want or actual != want:
+        raise PackError(
+            f"pack digest mismatch for {pack.pack!r}: expected {want or '<empty>'}, got {actual}",
+            file=pack._path,
+        )
+    return actual
+
+
+def load_pack(
+    path: str | Path,
+    corpus_roots: Sequence[str | Path] = (),
+    *,
+    expect_digest: str | None = None,
+) -> Pack:
     """Load a pack directory (or its ``pack.yaml``), attach its corpus, and load the packs it
-    delegates to (recursively; a delegation cycle is recorded for lint, not followed)."""
-    return _load_pack(Path(path), corpus_roots, {}, ())
+    delegates to (recursively; a delegation cycle is recorded for lint, not followed).
+
+    When ``expect_digest`` is given, raises :class:`PackError` unless the computed
+    ``pack_digest`` matches.
+    """
+    pack = _load_pack(Path(path), corpus_roots, {}, ())
+    if expect_digest is not None:
+        check_pack_digest(pack, expect_digest)
+    return pack
 
 
 def _load_pack(

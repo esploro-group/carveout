@@ -29,12 +29,21 @@ from .model import Pack
 from .provenance import decision_id as _decision_id
 
 
-def load_pack(pack: str | Path, *, corpus_roots: Sequence[str | Path] = ()) -> Pack:
+def load_pack(
+    pack: str | Path,
+    *,
+    corpus_roots: Sequence[str | Path] = (),
+    expect_digest: str | None = None,
+) -> Pack:
     """Load a rule pack by id (``"us-rule-144"``, found on the pack search path:
     ``$CARVEOUT_PACKS_PATH``, ``./packs``, the bundled packs) or by directory.
 
+    When ``expect_digest`` is given, fails closed with :class:`carveout.PackError` if
+    the computed ``pack_digest`` differs.
     Raises :class:`carveout.PackError` if the pack is not found or cannot be parsed."""
-    return _load_pack_dir(resolve_pack(pack), corpus_roots=corpus_roots)
+    return _load_pack_dir(
+        resolve_pack(pack), corpus_roots=corpus_roots, expect_digest=expect_digest
+    )
 
 
 def _pack(pack: Pack | str | Path) -> Pack:

@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from . import __version__
+from .dsl import check_pack_digest
 from .model import (
     AllOf,
     AnyOf,
@@ -392,12 +393,16 @@ def check(
     require_approved: bool = True,
     decided_at: str | None = None,
     validate: bool = True,
+    expect_digest: str | None = None,
 ) -> Decision:
     """Decide a proposed action against a pack. Returns exactly one verdict.
 
-    Fail-closed: unknown facts, marked exceptions and (when ``require_approved``) any applicable
+    Fail-closed: unknown facts, marked exceptions, digest mismatches (when
+    ``expect_digest`` is given), and (when ``require_approved``) any applicable
     rule that is not approved can never yield ``compliant``.
     """
+    if expect_digest is not None:
+        check_pack_digest(pack, expect_digest, computed=_cached_digest(pack))
     if validate:
         from .lint import blocking_issues  # local import: lint depends on engine
 

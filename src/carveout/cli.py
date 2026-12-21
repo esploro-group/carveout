@@ -207,6 +207,13 @@ def check_cmd(
             help="Only approved rules can support a verdict other than escalate (default on)",
         ),
     ] = True,
+    pack_digest: Annotated[
+        str | None,
+        typer.Option(
+            "--pack-digest",
+            help="Expected pack_digest (sha256 hex); fail closed on mismatch",
+        ),
+    ] = None,
     corpus: CorpusOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
@@ -214,7 +221,9 @@ def check_cmd(
     p = _load(pack, corpus, as_json)
     raw = _read_facts(facts, as_json)
     try:
-        d = check(p, raw, require_approved=require_approved)
+        d = check(p, raw, require_approved=require_approved, expect_digest=pack_digest)
+    except PackError as e:
+        raise _fail(f"error: {e}", as_json=as_json, kind="pack_digest_mismatch") from e
     except PackInvalid as e:
         raise _fail(f"error: {e}", as_json=as_json, kind="pack_invalid") from e
     except InputError as e:

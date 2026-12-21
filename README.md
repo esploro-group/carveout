@@ -387,14 +387,16 @@ uv run carveout lint us-rule-144                      # L1-L6, blocking in CI (L
 uv run carveout report us-rule-144                    # coverage: rule/exception status, markers
 uv run carveout report us-rule-144 --sensitivity      # + facts whose change reverses a scenario's verdict
 uv run carveout explain us-rule-144 us.144.d.holding_period
-uv run carveout check us-rule-144 --facts examples/rule-144-resale.yaml [--no-require-approved] [--json]
+uv run carveout check us-rule-144 --facts examples/rule-144-resale.yaml [--no-require-approved] [--pack-digest HEX] [--json]
 uv run carveout certify us-rule-144 --facts examples/rule-144-resale.yaml   # needs Lean 4
 uv run carveout ui                                    # local web UI
 uv run carveout mcp                                   # read-only MCP server on stdio
 ```
 
 Only `compliant` exits 0, so a script can't mistake any other answer for a pass.
-Undeclared fact names and ill-typed values are rejected.
+Undeclared fact names and ill-typed values are rejected, and `--pack-digest HEX`
+(or `expect_digest=...` in `load_pack()` / `check()`) fails closed if the pack
+digest differs.
 
 ![carveout check on an EU crypto marketing communication. The verdict is VIOLATION: rule eu.mica.art7.1d.white_paper_not_stated_published fires and cites MiCA Art 7(1) and 7(1)(d) (eurlex:32023R1114:art7(1)(d)), with the decision id, and the command exits with code 3](docs/assets/screenshots/check-violation.png)
 

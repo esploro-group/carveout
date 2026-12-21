@@ -177,3 +177,32 @@ def test_cli_mcp_without_extra_shows_install_hint(monkeypatch):
     r = runner.invoke(app, ["mcp"])
     assert r.exit_code == 1
     assert "carveout[mcp]" in r.output
+
+
+def test_check_pack_digest_pin(tmp_path, uk_pack):
+    from carveout.provenance import pack_digest
+
+    sc = next(s for s in uk_pack.scenarios if s.name.startswith("S05 UK"))
+    f = write(tmp_path, sc.facts)
+    digest = pack_digest(uk_pack)
+
+    ok = runner.invoke(
+        app, ["check", UK, "-f", f, "--no-require-approved", "--pack-digest", digest]
+    )
+    assert ok.exit_code == 0, ok.output
+    assert "verdict: COMPLIANT" in ok.output
+
+    wrong = "f" * 64
+    bad = runner.invoke(
+        app, ["check", UK, "-f", f, "--no-require-approved", "--pack-digest", wrong]
+    )
+    assert bad.exit_code == 1
+    assert wrong in bad.output and digest in bad.output
+
+    bad_json = runner.invoke(
+        app, ["check", UK, "-f", f, "--no-require-approved", "--pack-digest", wrong, "--json"]
+    )
+    assert bad_json.exit_code == 1
+    payload = json.loads(bad_json.stdout)
+    assert payload["error"]["type"] == "pack_digest_mismatch"
+    assert wrong in payload["error"]["message"] and digest in payload["error"]["message"]
