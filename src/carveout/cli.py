@@ -162,7 +162,12 @@ def lint(
     as_json: JsonOpt = False,
     scenarios: Annotated[bool, typer.Option(help="Run scenario files (lint 5)")] = True,
 ) -> None:
-    """Lint a pack (L1 markers, L2 citations/facts, L3 hashes, L4 exceptions, L5 scenarios)."""
+    """Lint a pack using L1-L6 checks.
+
+    L1 markers, L2 citations/facts, L3 review hashes, L4 exceptions,
+    L5 scenarios; L6 warns about conditions that become unknown under
+    Kleene logic despite being constant in two-valued logic.
+    """
     p = _load(pack, corpus, as_json)
     issues = lint_pack(p, scenarios=scenarios)
     errors = [i for i in issues if i.severity == "error"]
