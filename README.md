@@ -383,7 +383,7 @@ uv run carveout packs       # list the bundled packs
 uv run carveout demo                                  # guided tour (--json, --show-facts)
 uv run carveout guide                                 # usage for people and agents (--json)
 uv run carveout packs                                 # list packs
-uv run carveout lint us-rule-144                      # L1-L6, blocking in CI (L6 warns only)
+uv run carveout lint us-rule-144                      # L1-L6, blocking in CI (L6 warns only)\n# See [SPEC.md: lint codes](SPEC.md#lint-blocking-in-ci) for the L1-L6 checks and severities.
 uv run carveout report us-rule-144                    # coverage: rule/exception status, markers
 uv run carveout report us-rule-144 --sensitivity      # + facts whose change reverses a scenario's verdict
 uv run carveout explain us-rule-144 us.144.d.holding_period
