@@ -241,6 +241,19 @@ it impossible to read `not_applicable` as `compliant`.
 
 ## Lint (blocking in CI)
 
+The codes emitted by `carveout lint` are:
+
+| Code | What it checks | Severity |
+| --- | --- | --- |
+| L1 | Every exception marker in cited provisions is handled by an exception or fact; scope markers are handled too. | Error |
+| L2 | Citations, facts, enum values, marker handles and delegated packs are valid. | Error |
+| L3 | Review hashes match the cited corpus text; stale or missing review hashes make a rule count as draft. | Warning |
+| L4 | Exceptions and scope handles have the required reasons/conditions, and review metadata is present. | Error |
+| L5 | Scenario files produce their expected verdict and finding set. | Error |
+| L6 | A condition is constant in two-valued logic but can become unknown under Kleene logic, causing a spurious escalation. | Warning |
+
+L3 and L6 are warnings; L1, L2, L4 and L5 are errors.
+
 1. Every `exception_markers` entry of every provision a rule cites *anywhere* (its own `cites`
    and every exception's `cites`, i.e. `rule.all_cites()`) is listed in some exception's
    `handles` for that rule, or in the `handles` of a fact the rule uses. Every marker of every
