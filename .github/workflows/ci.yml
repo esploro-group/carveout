@@ -32,7 +32,18 @@ jobs:
       - name: Ruff format
         run: uv run ruff format --check .
       - name: Pytest (Lean tests skip without lake; see the lean job)
+        if: matrix.python != '3.13'
         run: uv run pytest --ignore-glob='*/test_integrations_*'
+      - name: Pytest with coverage on Python 3.13
+        if: matrix.python == '3.13'
+        run: uv run pytest --ignore-glob='*/test_integrations_*' --cov=carveout --cov-report=term-missing --cov-report=xml
+      - name: Upload coverage report
+        if: matrix.python == '3.13'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-xml
+        path: coverage.xml
+        if-no-files-found: error
       # The integration surfaces as integrators use them: the real MCP stdio client spawning
       # `carveout mcp` (and the documented uv/uvx launches), the CLI gate, the GitHub Actions and
       # pre-commit examples, the HTTP API with curl, and every snippet in docs/integrations.md.
