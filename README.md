@@ -338,6 +338,13 @@ CLI or HTTP, and [regulog](https://github.com/esploro-group/regulog) provides th
 (`regulog[carveout]` runs carveout packs as a regulog backend: see
 [regulog's carveout page](https://github.com/esploro-group/regulog/blob/main/documentation/docs/carveout.md)).
 
+**Related: [regllm](https://github.com/esploro-group/regllm).** regllm turns regulation text into
+cited training and test data for fine-tuning services, and scores a tuned model's answers. It is
+planned to turn carveout's golden scenarios into test cases with known Yes/No answers
+([regllm#32](https://github.com/esploro-group/regllm/issues/32)), so a team can check whether a
+model reaches the same verdict as a pack on the same facts and cites the same provision. Because the
+rules are drafts, that measures agreement with a draft rulebook, not legal correctness.
+
 ## Web UI
 
 ```sh
