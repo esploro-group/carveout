@@ -27,6 +27,14 @@ def write(tmp_path, facts):
     return str(f)
 
 
+def test_lint_help_lists_all_rule_codes():
+    r = runner.invoke(app, ["lint", "--help"])
+    assert r.exit_code == 0, r.output
+    for code in ("L1", "L2", "L3", "L4", "L5", "L6"):
+        assert code in r.output
+    assert "warning" in r.output.lower()
+
+
 def test_lint_ok_and_json():
     r = runner.invoke(app, ["lint", UK])
     assert r.exit_code == 0, r.output
