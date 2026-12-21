@@ -57,6 +57,8 @@ First public version.
   - `uk-financial-promotion` ≡ `Lexcore.UK.FSMA.S21` in scope, with the pack's FPO exemptions as
     lexcore's Treasury-order input.
 - CI checks `vendor/lexcore` with `scripts/sync_lexcore.py --check`.
+- CI exports a CycloneDX 1.5 SBOM of the locked runtime dependencies from `uv.lock`, checks it
+  with `scripts/check_sbom.py` and uploads it as the `carveout-sbom-cyclonedx` artifact (#42).
 
 ### Changed
 

@@ -54,6 +54,35 @@ jobs:
       - name: Manifests parse, .mcp.json runs carveout mcp, every skill has name and description
         run: python3 scripts/check_plugin.py
 
+  sbom:
+    # CycloneDX SBOM of the locked runtime dependency set (core and every extra, no dev tools),
+    # exported from uv.lock, checked, and uploaded as a workflow artifact (#42).
+    name: SBOM (CycloneDX, from uv.lock)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      UV_PYTHON: "3.13"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: Export the CycloneDX SBOM from uv.lock
+        run: |
+          uv export --frozen --no-dev --all-extras --format cyclonedx1.5 --no-header -q \
+            -o sbom.cdx.json
+      - name: Install (to read the declared runtime dependencies)
+        run: uv sync --locked --all-extras --python 3.13
+      - name: SBOM is CycloneDX, non-empty and lists every runtime dependency
+        run: uv run python scripts/check_sbom.py sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: carveout-sbom-cyclonedx
+          path: sbom.cdx.json
+          if-no-files-found: error
+
   lean:
     name: lean (toolchain v4.37.0, python 3.13)
     runs-on: ubuntu-latest

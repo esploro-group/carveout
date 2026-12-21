@@ -38,6 +38,12 @@ clients they do not control, so:
   running checks and Lean certificates. Binding it to another interface with `--host` prints a
   warning: anyone who can reach that address can then use it.
 
+## Software bill of materials
+
+Every CI run exports a CycloneDX 1.5 SBOM of the locked runtime dependencies (core and all extras,
+no dev tools) from `uv.lock` and uploads it as the `carveout-sbom-cyclonedx` workflow artifact.
+To make one locally: `uv export --frozen --no-dev --all-extras --format cyclonedx1.5 -o sbom.cdx.json`.
+
 ## Supported versions
 
 carveout is pre-1.0. Only the latest commit on `main` is supported.
