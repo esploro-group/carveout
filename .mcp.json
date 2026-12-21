@@ -4,7 +4,7 @@
       "command": "sh",
       "args": [
         "-c",
-        "if ! command -v \"${CARVEOUT_BIN:-carveout}\" >/dev/null 2>&1; then echo \"carveout plugin: the carveout command was not found on PATH. Install it with: uv tool install git+https://github.com/esploro-group/carveout (needs uv and Python 3.10+), or set CARVEOUT_BIN to its full path, then restart your agent. Setup guide: https://github.com/esploro-group/carveout/blob/main/docs/agent-harnesses.md\" >&2; exit 127; fi; exec \"${CARVEOUT_BIN:-carveout}\" mcp"
+        "if ! command -v \"${CARVEOUT_BIN:-carveout}\" >/dev/null 2>&1; then echo \"carveout plugin: the carveout command was not found on PATH. Install it with: uv tool install 'carveout[mcp] @ git+https://github.com/esploro-group/carveout' (needs uv and Python 3.10+), or set CARVEOUT_BIN to its full path, then restart your agent. Setup guide: https://github.com/esploro-group/carveout/blob/main/docs/agent-harnesses.md\" >&2; exit 127; fi; exec \"${CARVEOUT_BIN:-carveout}\" mcp"
       ]
     }
   }

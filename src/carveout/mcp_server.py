@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, TypeVar
 
 from mcp.server.mcpserver import MCPServer
@@ -51,8 +52,57 @@ server = MCPServer(
 )
 
 
+_PackStamp = tuple[tuple[Path, tuple[tuple[str, int, int], ...]], ...]
+_PACK_CACHE: dict[Path, tuple[_PackStamp, Any]] = {}
+
+
+def _dir_stamp(pack_dir: Path) -> tuple[tuple[str, int, int], ...]:
+    root = pack_dir.resolve()
+    entries: list[tuple[str, int, int]] = []
+    for path in sorted(root.rglob("*")):
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        if path.is_file():
+            entries.append((path.relative_to(root).as_posix(), st.st_mtime_ns, st.st_size))
+    return tuple(entries)
+
+
+def _pack_dirs(pack: Any, root: Path) -> list[Path]:
+    dirs: set[Path] = {root}
+    stack = [pack]
+    seen_ids: set[int] = set()
+    while stack:
+        cur = stack.pop()
+        if id(cur) in seen_ids:
+            continue
+        seen_ids.add(id(cur))
+        p_path = getattr(cur, "_path", None)
+        if p_path:
+            dirs.add(Path(p_path).resolve())
+        delegates = getattr(cur, "_delegates", None) or {}
+        for sub in delegates.values():
+            if sub is not None:
+                stack.append(sub)
+    return sorted(dirs)
+
+
+def _load_dir(pack_dir: Path) -> Any:
+    resolved = pack_dir.resolve()
+    cached = _PACK_CACHE.get(resolved)
+    if cached is not None:
+        dep_stamps, pack = cached
+        if tuple((d, _dir_stamp(d)) for d, _ in dep_stamps) == dep_stamps:
+            return pack
+    loaded = load_pack(resolved)
+    dep_stamps = tuple((d, _dir_stamp(d)) for d in _pack_dirs(loaded, resolved))
+    _PACK_CACHE[resolved] = (dep_stamps, loaded)
+    return loaded
+
+
 def _load(pack: str):
-    return load_pack(resolve_pack_id(pack))
+    return _load_dir(resolve_pack_id(pack))
 
 
 def _safe(fn: F) -> F:
@@ -99,7 +149,7 @@ def list_packs_tool() -> list[dict[str, Any]]:
     out = []
     for d in list_packs():
         try:
-            p = load_pack(d)
+            p = _load_dir(d)
         except PackError as e:
             out.append({"id": d.name, "error": public_error(e)})
             continue

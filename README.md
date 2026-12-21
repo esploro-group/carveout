@@ -304,7 +304,7 @@ example. Every data command takes `--json`; with `--json`, errors are
 Exit code 1 is a pack or input error, 2 a usage error. To give an agent the MCP server:
 
 ```sh
-claude mcp add carveout -- uvx --from git+https://github.com/esploro-group/carveout carveout mcp
+claude mcp add carveout -- uvx --from 'carveout[mcp] @ git+https://github.com/esploro-group/carveout' carveout mcp
 ```
 
 The tools are `check_action(pack, facts, require_approved=True)`, `explain_rule(pack, rule_id)`,
@@ -327,7 +327,7 @@ and every code block there is run by the test suite.
 |---|---|---|---|
 | [Python library](docs/integrations.md#python-library) | your backend decides in-process | `carveout.check(carveout.load_pack("us-rule-144"), facts)` | `test_python_quickstart_snippet`, `test_gate_promotion_example` |
 | [CLI gate](docs/integrations.md#cli-in-ci-cd-and-scripts) | CI/CD, pre-commit, shell scripts (exit 0 only for `compliant`) | `carveout check us-rule-144 --facts facts.yaml --json` | `test_shell_gate_snippet`, `test_github_actions_gate`, `test_pre_commit_hook_real` |
-| [MCP server](docs/integrations.md#mcp-server) | an AI agent or assistant should check actions | `claude mcp add carveout -- uvx --from git+https://github.com/esploro-group/carveout carveout mcp` | `test_mcp_real_client_calls_every_tool`, `test_mcp_config_snippets_start_a_working_server` |
+| [MCP server](docs/integrations.md#mcp-server) | an AI agent or assistant should check actions | `claude mcp add carveout -- uvx --from 'carveout[mcp] @ git+https://github.com/esploro-group/carveout' carveout mcp` | `test_mcp_real_client_calls_every_tool`, `test_mcp_config_snippets_start_a_working_server` |
 | [Local HTTP API](docs/integrations.md#local-http-api) | a local tool or another language needs JSON over HTTP | `curl -X POST http://127.0.0.1:8765/api/check ...` | `test_http_snippets` |
 | [Decision records](docs/integrations.md#decision-records-for-audit) | you need an audit trail you can verify later | `carveout.verify_record(record)` | `test_decision_record_snippet_is_real`, `test_decision_id_is_deterministic_across_surfaces` |
 | [Lean certificates](docs/integrations.md#certify-a-decision-in-lean) | a decision must be checked by a proof kernel | `carveout.certify(pack, facts)` | `test_certify_snippet` (Lean job) |
@@ -369,7 +369,7 @@ carveout is not on PyPI yet. Run it with `uvx` as above, or install it from a cl
 ```sh
 git clone https://github.com/esploro-group/carveout.git
 cd carveout
-uv sync --all-extras        # extras: `ingest` (httpx, lxml) and `ui` (starlette, uvicorn)
+uv sync --all-extras        # extras: `ingest` (httpx, lxml), `mcp` (mcp) and `ui` (starlette, uvicorn)
 uv run carveout packs       # list the bundled packs
 ```
 

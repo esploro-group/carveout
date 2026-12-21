@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from importlib.metadata import requires
 
 import pytest
 import yaml
@@ -138,3 +141,39 @@ def test_export_lean_without_build(tmp_path):
     assert "«pack:uk-financial-promotion»" in pack_lean
     assert (out / "Lexcore" / "Theorems.lean").is_file() and (out / "lakefile.toml").is_file()
     assert runner.invoke(app, ["export-lean", "no-such-pack", str(out)]).exit_code == 1
+
+
+def test_mcp_is_optional_extra_in_package_metadata():
+    reqs = requires("carveout") or []
+    mcp_reqs = [r for r in reqs if r.split(";")[0].strip().lower().startswith("mcp")]
+    assert mcp_reqs, "expected mcp dependency in package metadata"
+    assert all("extra ==" in r for r in mcp_reqs), mcp_reqs
+
+
+def test_carveout_check_works_without_mcp():
+    code = (
+        "import sys\n"
+        "class _BlockMcp:\n"
+        "    def find_spec(self, name, *a, **kw):\n"
+        "        if name == 'mcp' or name.startswith('mcp.'):\n"
+        "            raise ModuleNotFoundError(\"No module named 'mcp'\")\n"
+        "sys.meta_path.insert(0, _BlockMcp())\n"
+        "import carveout\n"
+        "p = carveout.load_pack('us-rule-144')\n"
+        "d = carveout.check(p, {'seller.affiliate': False})\n"
+        "assert d.verdict.value == 'escalate'\n"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_cli_mcp_without_extra_shows_install_hint(monkeypatch):
+    monkeypatch.delitem(sys.modules, "carveout.mcp_server", raising=False)
+    for name in list(sys.modules):
+        if name == "mcp" or name.startswith("mcp."):
+            monkeypatch.setitem(sys.modules, name, None)
+    monkeypatch.setitem(sys.modules, "mcp", None)
+
+    r = runner.invoke(app, ["mcp"])
+    assert r.exit_code == 1
+    assert "carveout[mcp]" in r.output

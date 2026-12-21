@@ -47,7 +47,11 @@ def localise(text: str) -> str:
     """A documented command made to run against this checkout: the GitHub URL becomes this
     directory (uvx/uv then build the same wheel, with the packs bundled), and the clone
     placeholder becomes this checkout."""
-    return text.replace(GIT_URL, str(REPO)).replace("/path/to/carveout", str(REPO))
+    return (
+        text.replace(f"carveout[mcp] @ {GIT_URL}", f"carveout[mcp] @ file://{REPO}")
+        .replace(GIT_URL, str(REPO))
+        .replace("/path/to/carveout", str(REPO))
+    )
 
 
 # --- docs snippets -------------------------------------------------------------------------------

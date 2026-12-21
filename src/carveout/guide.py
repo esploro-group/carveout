@@ -189,7 +189,9 @@ GUIDE: dict[str, Any] = {
         },
         "notes": "All tools are read-only, idempotent and closed-world. `pack` is a bare pack "
         "id; paths are rejected.",
-        "claude_code": f"claude mcp add carveout -- uvx --from git+{REPO} carveout mcp",
+        "claude_code": (
+            f"claude mcp add carveout -- uvx --from 'carveout[mcp] @ git+{REPO}' carveout mcp"
+        ),
     },
     "links": {
         "repo": REPO,

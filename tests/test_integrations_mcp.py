@@ -95,7 +95,10 @@ def test_mcp_real_client_calls_every_tool(tmp_path):
 def test_mcp_from_a_checkout_with_uv_run_directory(tmp_path):
     """The documented checkout launch, run from an unrelated directory."""
     out = mcp_session_run(
-        "uv", ["run", "--directory", str(REPO), "carveout", "mcp"], smoke, cwd=tmp_path
+        "uv",
+        ["run", "--extra", "mcp", "--directory", str(REPO), "carveout", "mcp"],
+        smoke,
+        cwd=tmp_path,
     )
     assert out["tools"] == TOOLS
     assert out["record"]["verdict"] == "violation"
@@ -103,10 +106,12 @@ def test_mcp_from_a_checkout_with_uv_run_directory(tmp_path):
 
 @pytest.mark.skipif(shutil.which("uvx") is None, reason="uvx not installed")
 def test_mcp_with_uvx_from_a_built_package(tmp_path):
-    """`uvx --from <source> carveout mcp` builds a wheel and runs it outside any checkout, so the
-    packs and corpus must come from the package itself. The source is this checkout, standing in
-    for git+https://github.com/esploro-group/carveout."""
-    out = mcp_session_run("uvx", ["--from", str(REPO), "carveout", "mcp"], smoke, cwd=tmp_path)
+    """`uvx --from 'carveout[mcp] @ <source>' carveout mcp` builds a wheel and runs it outside any
+    checkout, so the packs and corpus must come from the package itself. The source is this
+    checkout, standing in for git+https://github.com/esploro-group/carveout."""
+    out = mcp_session_run(
+        "uvx", ["--from", f"carveout[mcp] @ file://{REPO}", "carveout", "mcp"], smoke, cwd=tmp_path
+    )
     assert out["tools"] == TOOLS
     assert len(out["packs"]) == 11
     local = carveout.check(

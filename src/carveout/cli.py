@@ -620,8 +620,12 @@ def ui(
 
 @app.command()
 def mcp() -> None:
-    """Run the read-only MCP server on stdio."""
-    from .mcp_server import main as serve
+    """Run the read-only MCP server on stdio (needs the `mcp` extra)."""
+    try:
+        from .mcp_server import main as serve
+    except ImportError as exc:
+        msg = f"the MCP server needs the 'mcp' extra: pip install 'carveout[mcp]' ({exc})"
+        raise _fail(msg) from exc
 
     serve()
 

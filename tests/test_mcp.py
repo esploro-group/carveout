@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import anyio
@@ -169,3 +170,74 @@ def test_facts_nested_too_deeply_are_refused():
         node = node["a"]
     with pytest.raises(ValueError, match="nested too deeply"):
         check_facts_size(deep)
+
+
+def test_mcp_cache_reuses_loaded_pack(monkeypatch):
+    monkeypatch.setattr(mcp_server, "_PACK_CACHE", {})
+    calls: list[Path] = []
+    real_load = mcp_server.load_pack
+
+    def counting_load(path, *args, **kwargs):
+        calls.append(Path(path))
+        return real_load(path, *args, **kwargs)
+
+    monkeypatch.setattr(mcp_server, "load_pack", counting_load)
+
+    call("list_packs", {})
+    initial_loads = len(calls)
+    assert initial_loads >= 1
+    calls.clear()
+
+    call(
+        "check_action",
+        {
+            "pack": "us-rule-144",
+            "facts": {"seller.affiliate": False},
+        },
+    )
+    call("explain_rule", {"pack": "us-rule-144", "rule_id": "us.144.d.holding_period"})
+    call("lint_pack", {"pack": "us-rule-144"})
+    assert calls == []
+
+
+def test_mcp_cache_invalidates_when_pack_files_change(tmp_path, monkeypatch):
+    src_pack = Path(__file__).resolve().parents[1] / "packs" / "us-rule-144"
+    dst_packs = tmp_path / "packs"
+    dst_pack = dst_packs / "us-rule-144"
+    shutil.copytree(src_pack, dst_pack)
+    corpus_src = Path(__file__).resolve().parents[1] / "vendor" / "lexcore" / "corpus"
+    shutil.copytree(corpus_src, tmp_path / "vendor" / "lexcore" / "corpus")
+    monkeypatch.setenv("CARVEOUT_PACKS_PATH", str(dst_packs))
+    monkeypatch.setattr(mcp_server, "_PACK_CACHE", {})
+
+    calls: list[Path] = []
+    real_load = mcp_server.load_pack
+
+    def counting_load(path, *args, **kwargs):
+        calls.append(Path(path))
+        return real_load(path, *args, **kwargs)
+
+    monkeypatch.setattr(mcp_server, "load_pack", counting_load)
+
+    call(
+        "check_action",
+        {"pack": "us-rule-144", "facts": {"seller.affiliate": False}},
+    )
+    assert len(calls) == 1
+    call(
+        "check_action",
+        {"pack": "us-rule-144", "facts": {"seller.affiliate": False}},
+    )
+    assert len(calls) == 1
+
+    pack_yaml = dst_pack / "pack.yaml"
+    pack_yaml.write_text(
+        pack_yaml.read_text(encoding="utf-8") + "\n# edited to invalidate cache\n",
+        encoding="utf-8",
+    )
+
+    call(
+        "check_action",
+        {"pack": "us-rule-144", "facts": {"seller.affiliate": False}},
+    )
+    assert len(calls) == 2

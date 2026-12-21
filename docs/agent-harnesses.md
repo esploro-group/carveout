@@ -39,13 +39,14 @@ download anything. carveout is not published to PyPI or any registry, so install
 with [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install git+https://github.com/esploro-group/carveout
+uv tool install 'carveout[mcp] @ git+https://github.com/esploro-group/carveout'
 carveout --version
 ```
 
 This needs Python 3.10 or later (uv fetches one if needed) and puts `carveout` in uv's tool
-directory (`~/.local/bin` by default). From a clone, `uv tool install .` does the same. To use the
-web UI as well, install `'carveout[ui] @ git+https://github.com/esploro-group/carveout'`.
+directory (`~/.local/bin` by default) with the `mcp` extra needed by `carveout mcp`. From a clone,
+`uv tool install '.[mcp]'` does the same. To use the web UI as well, install
+`'carveout[mcp,ui] @ git+https://github.com/esploro-group/carveout'`.
 `carveout certify` also needs Lean 4: install [elan](https://github.com/leanprover/elan), which
 fetches the pinned toolchain on first use.
 
@@ -120,7 +121,7 @@ startup_timeout_sec = 20
 ```
 
 Without installing anything, `command = "uvx"` with
-`args = ["--from", "git+https://github.com/esploro-group/carveout", "carveout", "mcp"]` also works.
+`args = ["--from", "carveout[mcp] @ git+https://github.com/esploro-group/carveout", "carveout", "mcp"]` also works.
 
 To add the skills without the plugin, copy them into your user skills folder:
 

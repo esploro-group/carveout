@@ -342,14 +342,14 @@ def mcp_info() -> dict[str, Any]:
             },
             "setup": {
                 "claude_code": "claude mcp add carveout -- uvx --from "
-                "git+https://github.com/esploro-group/carveout carveout mcp",
+                "'carveout[mcp] @ git+https://github.com/esploro-group/carveout' carveout mcp",
                 "json": {
                     "mcpServers": {
                         "carveout": {
                             "command": "uvx",
                             "args": [
                                 "--from",
-                                "git+https://github.com/esploro-group/carveout",
+                                "carveout[mcp] @ git+https://github.com/esploro-group/carveout",
                                 "carveout",
                                 "mcp",
                             ],

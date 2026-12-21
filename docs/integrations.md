@@ -9,7 +9,7 @@ from the code.
 |---|---|---|---|
 | [Python library](#python-library) | your backend decides in-process | `carveout.check(carveout.load_pack("us-rule-144"), facts)` | `test_python_quickstart_snippet`, `test_gate_promotion_example` |
 | [CLI gate](#cli-in-ci-cd-and-scripts) | CI/CD, pre-commit, shell scripts | `carveout check us-rule-144 --facts facts.yaml --json` | `test_shell_gate_snippet`, `test_github_actions_gate`, `test_pre_commit_hook_real` |
-| [MCP server](#mcp-server) | an AI agent or assistant should check actions | `claude mcp add carveout -- uvx --from git+https://github.com/esploro-group/carveout carveout mcp` | `test_mcp_real_client_calls_every_tool`, `test_mcp_config_snippets_start_a_working_server` |
+| [MCP server](#mcp-server) | an AI agent or assistant should check actions | `claude mcp add carveout -- uvx --from 'carveout[mcp] @ git+https://github.com/esploro-group/carveout' carveout mcp` | `test_mcp_real_client_calls_every_tool`, `test_mcp_config_snippets_start_a_working_server` |
 | [Local HTTP API](#local-http-api) | a local tool or another language needs JSON over HTTP | `curl -X POST http://127.0.0.1:8765/api/check ...` | `test_http_snippets` |
 | [Decision records](#decision-records-for-audit) | you need an audit trail you can verify later | `carveout.verify_record(record)` | `test_decision_record_snippet_is_real`, `test_decision_id_is_deterministic_across_surfaces` |
 | [Lean certificates](#certify-a-decision-in-lean) | a decision must be checked by a proof kernel | `carveout.certify(pack, facts)` | `test_certify_snippet` (Lean job) |
@@ -242,9 +242,9 @@ Pick one way to launch the server and use it in any client below:
 
 | launch | `command` | `args` |
 |---|---|---|
-| from GitHub, nothing installed (needs [uv](https://docs.astral.sh/uv/)) | `uvx` | `["--from", "git+https://github.com/esploro-group/carveout", "carveout", "mcp"]` |
-| from a clone (after `uv sync`) | `uv` | `["run", "--directory", "/path/to/carveout", "carveout", "mcp"]` |
-| installed (`uv tool install ...` or `pip install ...`) | `carveout` | `["mcp"]` |
+| from GitHub, nothing installed (needs [uv](https://docs.astral.sh/uv/)) | `uvx` | `["--from", "carveout[mcp] @ git+https://github.com/esploro-group/carveout", "carveout", "mcp"]` |
+| from a clone (after `uv sync`) | `uv` | `["run", "--extra", "mcp", "--directory", "/path/to/carveout", "carveout", "mcp"]` |
+| installed (`uv tool install 'carveout[mcp] @ ...'` or `pip install 'carveout[mcp]'`) | `carveout` | `["mcp"]` |
 
 GUI apps such as Claude Desktop may not see your shell's `PATH`; if the server does not start, use
 the absolute path of `uvx` or `uv` (`which uvx`) as `command`.
@@ -253,14 +253,14 @@ the absolute path of `uvx` or `uv` (`which uvx`) as `command`.
 
 <!-- snippet: mcp-claude-code -->
 ```sh
-claude mcp add carveout -- uvx --from git+https://github.com/esploro-group/carveout carveout mcp
+claude mcp add carveout -- uvx --from 'carveout[mcp] @ git+https://github.com/esploro-group/carveout' carveout mcp
 ```
 
 From a clone:
 
 <!-- snippet: mcp-claude-code-checkout -->
 ```sh
-claude mcp add carveout -- uv run --directory /path/to/carveout carveout mcp
+claude mcp add carveout -- uv run --extra mcp --directory /path/to/carveout carveout mcp
 ```
 
 **Claude Desktop**: Settings, Developer, Edit Config (`claude_desktop_config.json`):
@@ -271,7 +271,7 @@ claude mcp add carveout -- uv run --directory /path/to/carveout carveout mcp
   "mcpServers": {
     "carveout": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/esploro-group/carveout", "carveout", "mcp"]
+      "args": ["--from", "carveout[mcp] @ git+https://github.com/esploro-group/carveout", "carveout", "mcp"]
     }
   }
 }
@@ -285,7 +285,7 @@ claude mcp add carveout -- uv run --directory /path/to/carveout carveout mcp
   "mcpServers": {
     "carveout": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/carveout", "carveout", "mcp"]
+      "args": ["run", "--extra", "mcp", "--directory", "/path/to/carveout", "carveout", "mcp"]
     }
   }
 }
@@ -300,7 +300,7 @@ claude mcp add carveout -- uv run --directory /path/to/carveout carveout mcp
     "carveout": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/esploro-group/carveout", "carveout", "mcp"]
+      "args": ["--from", "carveout[mcp] @ git+https://github.com/esploro-group/carveout", "carveout", "mcp"]
     }
   }
 }
