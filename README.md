@@ -332,6 +332,9 @@ and every code block there is run by the test suite.
 | [Decision records](docs/integrations.md#decision-records-for-audit) | you need an audit trail you can verify later | `carveout.verify_record(record)` | `test_decision_record_snippet_is_real`, `test_decision_id_is_deterministic_across_surfaces` |
 | [Lean certificates](docs/integrations.md#certify-a-decision-in-lean) | a decision must be checked by a proof kernel | `carveout.certify(pack, facts)` | `test_certify_snippet` (Lean job) |
 | [regulog](docs/integrations.md#agent-frameworks-regulog) | you use LangChain, LangGraph, CrewAI, AutoGen or the Claude Agent SDK | see [regulog](https://github.com/esploro-group/regulog) | (in regulog) |
+| [shadowdesk](https://github.com/esploro-group/shadowdesk) | a trading agent's crypto orders should be checked for market abuse | `shadowdesk setup` installs carveout; the stack desk runs `eu-mica-market-abuse` on every crypto proposal | (in shadowdesk) |
+
+shadowdesk uses the pack as an **advisory** check: it journals the full decision record, but the verdict never changes its risk gate's answer while the pack's rules are drafts.
 
 carveout has no agent-framework adapters on purpose: frameworks reach it through MCP, Python, the
 CLI or HTTP, and [regulog](https://github.com/esploro-group/regulog) provides the adapters
