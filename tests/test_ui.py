@@ -122,6 +122,13 @@ def test_check_facts_text_yaml_and_same_decision_id(client):
     assert a.json()["record"]["decision_id"] == b.json()["record"]["decision_id"]
 
 
+def test_check_duplicate_fact_paths(client):
+    facts = "seller: {affiliate: true}\nseller.affiliate: false"
+    r = client.post("/api/check", json={"pack": "us-rule-144", "facts_text": facts})
+    assert r.status_code == 400
+    assert r.json()["error"] == "invalid facts: fact 'seller.affiliate' is given more than once"
+
+
 def test_check_input_errors(client):
     r = client.post("/api/check", json={"pack": "us-rule-144", "facts": {"no.such.fact": 1}})
     assert r.status_code == 400 and "no.such.fact" in r.json()["error"]

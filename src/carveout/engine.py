@@ -64,17 +64,17 @@ class PackInvalid(ValueError):
 # ---------------------------------------------------------------------------
 
 
-def _flatten(raw: Mapping[str, Any], prefix: str = "") -> dict[str, Any]:
-    out: dict[str, Any] = {}
+def _flatten(raw: Mapping[str, Any], out: dict[str, Any], prefix: str = "") -> None:
     for k, v in raw.items():
         if not isinstance(k, str):
             raise InputError(f"fact names must be strings, got {k!r}")
         key = f"{prefix}{k}"
         if isinstance(v, Mapping):
-            out.update(_flatten(v, key + "."))
+            _flatten(v, out, key + ".")
         else:
+            if key in out:
+                raise InputError(f"fact {key!r} is given more than once")
             out[key] = v
-    return out
 
 
 def _is_int(v: object) -> bool:
@@ -113,10 +113,11 @@ def normalise_facts(pack: Pack, raw: Mapping[str, Any] | None) -> dict[str, Fact
 
     Nested mappings are flattened with dots (``{promo: {targets_gb: true}}`` is
     ``promo.targets_gb``). ``null`` means unknown and is dropped, so an explicit null and an
-    absent fact are the same input (and give the same decision id). Undeclared fact names and
-    ill-typed values are rejected rather than ignored.
+    absent fact are the same input (and give the same decision id). Duplicate or undeclared names
+    and ill-typed values are rejected.
     """
-    flat = _flatten(raw or {})
+    flat: dict[str, Any] = {}
+    _flatten(raw or {}, flat)
     out: dict[str, FactValue] = {}
     specs = pack.all_fact_specs()
     for name in sorted(flat):

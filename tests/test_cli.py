@@ -80,6 +80,22 @@ def test_check_escalate_lists_unknowns(tmp_path):
     assert r.exit_code == 4 and "scope unknown" in r.output
 
 
+def test_check_duplicate_fact_paths(tmp_path):
+    facts = {
+        "sale": {"relies_on_rule_144": True},
+        "securities": {"restricted": False},
+        "seller": {"affiliate": True},
+        "seller.affiliate": False,
+    }
+    path = tmp_path / "facts.json"
+    path.write_text(json.dumps(facts))
+    r = runner.invoke(app, ["check", "us-rule-144", "-f", str(path), "--json"])
+    assert r.exit_code == 1
+    error = json.loads(r.stdout)["error"]
+    assert error["type"] == "invalid_facts"
+    assert "fact 'seller.affiliate' is given more than once" in error["message"]
+
+
 def test_check_bad_input(tmp_path):
     r = runner.invoke(app, ["check", UK, "-f", write(tmp_path, {"nope": 1})])
     assert r.exit_code == 1 and "invalid facts" in r.output

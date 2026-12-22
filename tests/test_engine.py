@@ -1,5 +1,6 @@
 import pytest
 
+from carveout import load_pack
 from carveout.engine import (
     InputError,
     PackInvalid,
@@ -221,6 +222,43 @@ def test_normalise_facts():
         "promo.y.z": 2,
     }
     assert normalise_facts(p, None) == {}
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        {"seller": {"affiliate": True}, "seller.affiliate": False},
+        {"seller.affiliate": False, "seller": {"affiliate": True}},
+        {"seller": {"affiliate": True}, "seller.affiliate": True},
+        {"seller.affiliate": None, "seller": {"affiliate": True}},
+    ],
+)
+def test_duplicate_fact_paths(facts):
+    pack = load_pack("us-rule-144")
+    with pytest.raises(InputError) as exc:
+        check(pack, facts)
+    assert str(exc.value) == "fact 'seller.affiliate' is given more than once"
+
+
+def test_duplicate_fact_paths_in_nested_mappings():
+    pack = load_pack("uk-financial-promotion")
+    facts = {
+        "fpo": {"a12.made_only_to_recipients_outside_uk": True},
+        "fpo.a12": {"made_only_to_recipients_outside_uk": False},
+    }
+    with pytest.raises(InputError) as exc:
+        normalise_facts(pack, facts)
+    assert (
+        str(exc.value)
+        == "fact 'fpo.a12.made_only_to_recipients_outside_uk' is given more than once"
+    )
+
+
+def test_equivalent_fact_paths_have_same_decision_id():
+    pack = load_pack("us-rule-144")
+    nested = check(pack, {"seller": {"affiliate": False}})
+    dotted = check(pack, {"seller.affiliate": False})
+    assert nested.decision_id == dotted.decision_id
 
 
 @pytest.mark.parametrize(

@@ -122,6 +122,13 @@ def test_mcp_unknown_pack_lists_ids_not_dirs():
     _assert_no_server_paths(msg)
 
 
+def test_check_action_duplicate_fact_paths():
+    facts = {"seller": {"affiliate": True}, "seller.affiliate": False}
+    msg = call_error("check_action", {"pack": "us-rule-144", "facts": facts})
+    assert "fact 'seller.affiliate' is given more than once" in msg
+    _assert_no_server_paths(msg)
+
+
 def test_mcp_errors_and_results_have_no_server_paths():
     msg = call_error("explain_rule", {"pack": "us-rule-144", "rule_id": "no.such.rule"})
     assert "no.such.rule" in msg
