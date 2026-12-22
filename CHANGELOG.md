@@ -65,8 +65,7 @@ First public version.
 ### Changed
 
 - Unknown fact names now suggest a close declared name when unambiguous. Invalid inputs
-  still fail validation. Boolean and integer errors state the required type.
-
+  still fail validation. Boolean and integer errors state the required type (#2).
 - **Decisions:** `us-sec-offerings` 0.3.0 cites the verbatim US Code (15 U.S.C. 77e, 77q(b), via
   lexcore's new GovInfo connector) and Form CRS for brokers and advisers (17 CFR 240.17a-14,
   275.204-5) instead of the paraphrase fixture. Rule ids are unchanged. Two new facts:
