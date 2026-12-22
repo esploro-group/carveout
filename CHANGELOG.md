@@ -122,3 +122,4 @@ First public version.
   - packs whose facts, enum values or rule ids map to the same Lean name, or use a name Lean
     declares itself (`rec`, `casesOn`, `toNat` and others), and text with a lone surrogate, are
     rejected with a clear `PackError` instead of failing in `lake build`.
+- `check` now reports a non-UTF-8 or deeply nested facts file as `invalid_facts` instead of crashing with a traceback.
