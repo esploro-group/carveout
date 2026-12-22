@@ -118,7 +118,7 @@ def tool_result(res: Any) -> Any:
 
 
 async def smoke(session: Any) -> dict[str, Any]:
-    """What every MCP config must support: list the four tools and decide a check."""
+    """What every MCP config must support: list the five tools and decide a check."""
     tools = await session.list_tools()
     record = tool_result(
         await session.call_tool(

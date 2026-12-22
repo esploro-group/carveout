@@ -234,7 +234,7 @@ repos:
 | `describe_facts` | `pack` | `{pack, facts}` sorted by name with source_pack, type, values and doc |
 | `lint_pack` | `pack` | `{pack, ok, issues}` |
 
-All four are annotated read-only, non-destructive, idempotent and closed-world. `pack` is a bare
+All five are annotated read-only, non-destructive, idempotent and closed-world. `pack` is a bare
 pack id from `list_packs`; the server rejects paths and keeps its own paths out of results and
 errors. Errors come back as tool errors (`isError: true`) with a readable message. An agent
 should proceed only when `verdict == "compliant"`.
