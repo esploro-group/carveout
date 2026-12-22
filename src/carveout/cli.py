@@ -183,7 +183,7 @@ def _read_facts(path: Path, as_json: bool = False) -> dict[str, Any]:
     try:
         text = sys.stdin.read() if str(path) == "-" else path.read_text(encoding="utf-8")
         data = load_facts_yaml(text)
-    except (OSError, yaml.YAMLError) as e:
+    except (OSError, yaml.YAMLError, UnicodeDecodeError, RecursionError) as e:
         msg = f"error: cannot read facts from {path}: {e}"
         raise _fail(msg, as_json=as_json, kind="invalid_facts") from e
     if data is None:
