@@ -96,7 +96,7 @@ First public version.
 ### Fixed
 
 - Facts that give the same name twice, once nested and once dotted (`seller: {affiliate: ...}` and
-  `seller.affiliate`), are rejected with `InputError` instead of the last one silently winning.
+  `seller.affiliate`), are rejected with `InputError` instead of the last one silently winning (#95).
 - The MCP tools accept only bare pack ids and keep server paths out of results and errors
   (part of #28).
 - The MCP tool `check_action` refuses `facts` larger than 256 KiB as JSON with a clear error, the
