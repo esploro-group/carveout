@@ -244,3 +244,21 @@ def test_check_misspelled_fact_still_fails(tmp_path):
     r = runner.invoke(app, ["check", "us-rule-144", "-f", f])
     assert r.exit_code == 1
     assert "did you mean 'seller.affiliate'?" in r.output
+
+
+def test_check_non_utf8_facts_is_invalid_facts(tmp_path):
+    facts = tmp_path / "facts.yaml"
+    facts.write_bytes(b"\xff\xfe not utf-8")
+    r = runner.invoke(app, ["check", UK, "-f", str(facts), "--json"])
+    assert r.exit_code == 1, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "invalid_facts"
+    assert "Traceback" not in r.output
+
+
+def test_check_deeply_nested_facts_is_invalid_facts(tmp_path):
+    facts = tmp_path / "facts.yaml"
+    facts.write_text("x: " + "{a: " * 5000 + "1" + "}" * 5000 + "\n")
+    r = runner.invoke(app, ["check", UK, "-f", str(facts), "--json"])
+    assert r.exit_code == 1, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "invalid_facts"
+    assert "Traceback" not in r.output
