@@ -11,9 +11,11 @@ no if ``when`` is no, else unknown, and unknown without ``when``; excluded: no):
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from difflib import SequenceMatcher, get_close_matches
 from typing import Any
 
 from . import __version__
@@ -81,11 +83,29 @@ def _is_int(v: object) -> bool:
 
 def validate_fact_value(name: str, spec: FactSpec, value: Any) -> None:
     if spec.type == "bool" and not isinstance(value, bool):
-        raise InputError(f"fact {name!r} is bool; got {value!r}")
+        raise InputError(f"fact {name!r} must be a boolean; got {value!r}")
     if spec.type == "int" and not _is_int(value):
-        raise InputError(f"fact {name!r} is an integer; got {value!r}")
+        raise InputError(f"fact {name!r} must be an integer; got {value!r}")
     if spec.type == "enum" and value not in (spec.values or []):
         raise InputError(f"fact {name!r} must be one of {spec.values}; got {value!r}")
+
+
+def _fact_hint(name: str, specs: Mapping[str, FactSpec]) -> str:
+    """Suggest only a unique close match. Never rewrite a supplied fact."""
+    # Include runners-up just below the minimum score to catch near ties.
+    matches = get_close_matches(name, specs, n=2, cutoff=0.75)
+    if not matches:
+        return ""
+    first = SequenceMatcher(None, matches[0], name).ratio()
+    if first < 0.8:
+        return ""
+    if len(matches) == 2 and first <= SequenceMatcher(None, matches[1], name).ratio() + 0.05:
+        return ""
+    # A changed threshold or explicit negation can reverse the user's meaning.
+    markers = r"\d+|(?:^|[._])(?:no|not|non)(?=[._]|$)"
+    if re.findall(markers, name) != re.findall(markers, matches[0]):
+        return ""
+    return f" (did you mean {matches[0]!r}?)"
 
 
 def normalise_facts(pack: Pack, raw: Mapping[str, Any] | None) -> dict[str, FactValue]:
@@ -106,6 +126,7 @@ def normalise_facts(pack: Pack, raw: Mapping[str, Any] | None) -> dict[str, Fact
             raise InputError(
                 f"fact {name!r} is not declared by pack {pack.pack!r}"
                 + (" or the packs it delegates to" if pack.delegates else "")
+                + _fact_hint(name, specs)
             )
         if value is None:
             continue

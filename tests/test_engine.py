@@ -299,3 +299,58 @@ def test_reasons_cover_each_finding():
     text = "\n".join(d.reasons)
     assert "r1: violation (rule is draft, not approved)" in text
     assert "r2: escalate (unknown facts c; unencoded exceptions m)" in text
+
+
+def test_unknown_fact_hints_are_advisory():
+    pack = make_pack([], facts={"seller.affiliate": {"type": "bool"}})
+    with pytest.raises(InputError) as exc:
+        check(pack, {"seller": {"afiliate": False}})
+    assert str(exc.value).endswith("(did you mean 'seller.affiliate'?)")
+    with pytest.raises(InputError) as exc:
+        check(pack, {"unrelated": True})
+    assert str(exc.value) == "fact 'unrelated' is not declared by pack 'test'"
+
+
+def test_ambiguous_fact_has_no_hint():
+    pack = make_pack([], facts={f"seller.kind_{i}": {"type": "bool"} for i in (1, 2)})
+    with pytest.raises(InputError) as exc:
+        normalise_facts(pack, {"seller.kind_": True})
+    assert "did you mean" not in str(exc.value)
+
+
+def test_hint_includes_delegated_fact(uk_pack):
+    with pytest.raises(InputError) as exc:
+        normalise_facts(uk_pack, {"comm.subject_mater": None})
+    assert "did you mean 'comm.subject_matter'?" in str(exc.value)
+
+
+@pytest.mark.parametrize(("kind", "expected"), [("int", "an integer"), ("bool", "a boolean")])
+def test_type_errors_state_requirement(kind, expected):
+    pack = make_pack([], facts={"amount": {"type": kind}})
+    with pytest.raises(InputError) as exc:
+        normalise_facts(pack, {"amount": "five"})
+    assert str(exc.value) == f"fact 'amount' must be {expected}; got 'five'"
+
+
+@pytest.mark.parametrize("name", ["not_seller.affiliate", "seller.not_affiliate", "limit.30_days"])
+def test_fact_hint_does_not_change_negation_or_threshold(name):
+    pack = make_pack(
+        [], facts={"seller.affiliate": {"type": "bool"}, "limit.60_days": {"type": "bool"}}
+    )
+    with pytest.raises(InputError) as exc:
+        normalise_facts(pack, {name: False})
+    assert "did you mean" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "declared, supplied",
+    [
+        ("transfer.allowed", "transfer.not_allowed"),
+        ("transfer.not_allowed", "transfer.allowed"),
+    ],
+)
+def test_opposite_permission_never_suggested(declared, supplied):
+    pack = make_pack([], facts={declared: {"type": "bool"}})
+    with pytest.raises(InputError) as exc:
+        normalise_facts(pack, {supplied: True})
+    assert "did you mean" not in str(exc.value)

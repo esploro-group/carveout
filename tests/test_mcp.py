@@ -273,3 +273,9 @@ def test_describe_facts_includes_delegated_inputs():
     facts = call("describe_facts", {"pack": pack})["facts"]
     assert list(facts) == sorted(origins)
     assert {key: spec["source_pack"] for key, spec in facts.items()} == origins
+
+
+def test_check_action_suggests_declared_name():
+    msg = call_error("check_action", {"pack": "us-rule-144", "facts": {"seller.afiliate": False}})
+    assert "did you mean 'seller.affiliate'?" in msg
+    _assert_no_server_paths(msg)

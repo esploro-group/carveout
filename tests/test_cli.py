@@ -206,3 +206,10 @@ def test_check_pack_digest_pin(tmp_path, uk_pack):
     payload = json.loads(bad_json.stdout)
     assert payload["error"]["type"] == "pack_digest_mismatch"
     assert wrong in payload["error"]["message"] and digest in payload["error"]["message"]
+
+
+def test_check_misspelled_fact_still_fails(tmp_path):
+    f = write(tmp_path, {"seller.afiliate": False})
+    r = runner.invoke(app, ["check", "us-rule-144", "-f", f])
+    assert r.exit_code == 1
+    assert "did you mean 'seller.affiliate'?" in r.output
