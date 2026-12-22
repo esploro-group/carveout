@@ -21,7 +21,7 @@ MCP server's instructions do.
 | Gemini CLI | MCP server | [`gemini mcp add`](#gemini-cli) |
 
 The MCP server (`carveout mcp`) is read-only. Its tools are `check_action`, `explain_rule`,
-`list_packs` and `lint_pack`; see [docs/integrations.md](integrations.md#mcp-server). The skills:
+`describe_facts`, `list_packs` and `lint_pack`; see [docs/integrations.md](integrations.md#mcp-server). The skills:
 
 | Skill | Use it for | Example request |
 |---|---|---|
@@ -77,7 +77,7 @@ The plugin provides:
 
 | Component | Name | Use |
 |---|---|---|
-| MCP server | `carveout` | `carveout mcp` on stdio: `check_action`, `explain_rule`, `list_packs`, `lint_pack` |
+| MCP server | `carveout` | `carveout mcp` on stdio: `check_action`, `explain_rule`, `list_packs`, `lint_pack`, `describe_facts` |
 | Skill | `carveout-check` | Decide whether an action is allowed, and report the verdict honestly |
 | Skill | `carveout-explain` | Find the provisions that apply and quote their text |
 | Skill | `carveout-certify` | Run `carveout certify` and report the certificate |
@@ -142,7 +142,7 @@ into your own project's `AGENTS.md`:
 Before a financial promotion, offer, resale, recommendation or order goes out, ask carveout.
 
 1. Call `list_packs` and pick the pack for the action and jurisdiction. If none fits, say so.
-2. Build facts only from what the user said, using the pack's declared fact names. Leave unknown
+2. Call `describe_facts(pack)`. Build facts only from what the user said. Leave unknown
    facts out; never invent one.
 3. Call `check_action`. Proceed only if `verdict == "compliant"`. `escalate` means a person must
    decide; `not_applicable` is not a pass.

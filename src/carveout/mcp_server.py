@@ -1,4 +1,4 @@
-"""Read-only MCP server (stdio). Tools: check_action, explain_rule, list_packs, lint_pack.
+"""Read-only MCP tools: check_action, explain_rule, list_packs, lint_pack, describe_facts.
 
 Uses the official MCP Python SDK. In SDK 2.x FastMCP is called ``MCPServer``; the decorator API is
 the same. No tool writes anything: every tool is annotated read-only, non-destructive and
@@ -176,6 +176,20 @@ def lint_pack(pack: str) -> dict[str, Any]:
         "pack": p.pack,
         "ok": not any(i.severity == "error" for i in issues),
         "issues": [i.to_dict() for i in issues],
+    }
+
+
+@server.tool(title="Describe the facts for a rule pack", annotations=READ_ONLY)
+@_safe
+def describe_facts(pack: str) -> dict[str, Any]:
+    """List inputs for check_action, including delegated facts. Omit unknown facts."""
+    p = _load(pack)
+    return {
+        "pack": p.pack,
+        "facts": {
+            name: {"source_pack": owner, "type": spec.type, "values": spec.values, "doc": spec.doc}
+            for name, (owner, spec) in sorted(p.fact_sources().items())
+        },
     }
 
 

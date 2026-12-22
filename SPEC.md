@@ -33,7 +33,7 @@ src/carveout/
   ingest/                 # `carveout ingest`: lexcore's connectors, segmenter and marker detector
   lean/                   # pack -> Lean 4 project exporter
   cli.py                  # `carveout ingest|lint|check|explain|report|export-lean|certify`
-  mcp_server.py           # MCP tools: check_action, explain_rule, list_packs, lint_pack
+  mcp_server.py           # MCP tools: check_action, explain_rule, list_packs, lint_pack, describe_facts
 vendor/lexcore/               # vendored lexcore snapshot (scripts/sync_lexcore.py; CHECKSUMS checked)
   corpus/<source>/<doc>.jsonl #   ingested provisions (one JSON object per line), MANIFEST.json
   src/lexcore/                #   corpus model, hashing, fetchers (imported as `lexcore`)

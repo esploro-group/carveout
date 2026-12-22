@@ -143,6 +143,7 @@ def test_mcp_view_is_a_real_call(client):
     m = r.json()
     assert {t["name"] for t in m["tools"]} == {
         "check_action",
+        "describe_facts",
         "explain_rule",
         "list_packs",
         "lint_pack",

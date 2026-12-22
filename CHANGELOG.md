@@ -24,6 +24,8 @@ First public version.
   `us-rule-144`, `us-market-access` and `us-sec-offerings`.
 - `carveout` CLI (`packs`, `lint`, `report`, `explain`, `check`, `ingest`, `export-lean`,
   `certify`, `mcp`) and a read-only MCP server.
+- Read-only MCP tool `describe_facts(pack)` lists accepted inputs in name order, including
+  the declaring pack for delegated facts.
 - `carveout report --sensitivity` (`--sensitivity-top N`): per approval mode, the facts whose change
   reverses a bundled scenario's verdict most often, with distinct scenarios tested and the facts no
   scenario tested; `--json` adds a `sensitivity` key. The analysis is `carveout.sensitivity`.

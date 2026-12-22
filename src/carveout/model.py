@@ -573,7 +573,11 @@ class Pack(BaseModel):
     def all_fact_specs(self) -> dict[str, FactSpec]:
         """Facts accepted as input: this pack's, then those of every (transitively) delegated
         pack. The first declaration wins; lint L2 rejects conflicting declarations."""
-        out: dict[str, FactSpec] = {}
+        return {name: spec for name, (_, spec) in self.fact_sources().items()}
+
+    def fact_sources(self) -> dict[str, tuple[str, FactSpec]]:
+        """Map each accepted fact to its first declaring pack and specification."""
+        out: dict[str, tuple[str, FactSpec]] = {}
         seen: set[int] = set()
 
         def walk(p: Pack) -> None:
@@ -581,7 +585,7 @@ class Pack(BaseModel):
                 return
             seen.add(id(p))
             for k, v in p.facts.items():
-                out.setdefault(k, v)
+                out.setdefault(k, (p.pack, v))
             for sub in p.delegates.values():
                 if sub is not None:
                     walk(sub)

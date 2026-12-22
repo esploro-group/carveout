@@ -199,7 +199,7 @@ markers handled and unhandled, scenarios and lint, for each of the 11 packs.
 ![The packs page: 11 packs across UK FSMA/FCA, EU MiCA and US SEC rules, with their sources (legislation.gov.uk, EUR-Lex, eCFR), rule and scenario counts, and delegation badges](docs/assets/screenshots/ui-packs.png)
 
 **The same data for agents.** The read-only MCP server exposes `check_action`, `explain_rule`,
-`list_packs` and `lint_pack`; the UI shows the real tool list and a real call.
+`describe_facts`, `list_packs` and `lint_pack`; the UI shows the real tool list and a real call.
 
 ![The MCP page: setup commands, the four tools with their read-only, idempotent, closed-world annotations and input schemas, and a real check_action call with its result](docs/assets/screenshots/ui-mcp.png)
 
@@ -308,8 +308,11 @@ claude mcp add carveout -- uvx --from 'carveout[mcp] @ git+https://github.com/es
 ```
 
 The tools are `check_action(pack, facts, require_approved=True)`, `explain_rule(pack, rule_id)`,
-`list_packs()` and `lint_pack(pack)`, all read-only, idempotent and closed-world. `pack` is a bare
-pack id; the server rejects paths and keeps its own paths out of results and errors.
+`describe_facts(pack)`, `list_packs()` and `lint_pack(pack)`, all read-only, idempotent and closed-world.
+`pack` is a bare pack id. Use `describe_facts(pack)` before `check_action` to get fact names, types,
+allowed enum values and documentation. Facts are sorted by name. Each `source_pack` identifies the declaring
+pack, including delegated inputs. Leave unknown inputs out. The server rejects paths and keeps its
+own paths out of results and errors.
 
 Facts are a YAML or JSON mapping, flat (`promo.targets_gb: true`) or nested
 (`promo: {targets_gb: true}`); `null` or a missing fact means unknown. Each pack declares its

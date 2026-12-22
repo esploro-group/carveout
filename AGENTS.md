@@ -54,7 +54,7 @@ claude mcp add carveout -- uvx --from git+https://github.com/esploro-group/carve
 ```
 
 Tools: `check_action(pack, facts, require_approved=true)`, `explain_rule(pack, rule_id)`,
-`list_packs()` and `lint_pack(pack)`. All are read-only, idempotent and closed-world. `pack` is a
+`describe_facts(pack)`, `list_packs()` and `lint_pack(pack)`. All are read-only, idempotent and closed-world. `pack` is a
 bare pack id from `list_packs`; paths are rejected, and results carry no server paths. Proceed only
 when `verdict == "compliant"`.
 

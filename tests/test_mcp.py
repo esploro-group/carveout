@@ -4,6 +4,7 @@ from pathlib import Path
 
 import anyio
 import pytest
+import yaml
 
 from carveout import mcp_server
 
@@ -25,7 +26,13 @@ def test_tools_are_registered_read_only():
         return await mcp_server.server.list_tools()
 
     tools = {t.name: t for t in anyio.run(go)}
-    assert set(tools) == {"check_action", "explain_rule", "list_packs", "lint_pack"}
+    assert set(tools) == {
+        "check_action",
+        "describe_facts",
+        "explain_rule",
+        "list_packs",
+        "lint_pack",
+    }
     for t in tools.values():
         a = t.annotations
         assert a.read_only_hint is True and a.destructive_hint is False
@@ -100,6 +107,7 @@ def _assert_no_server_paths(text: str) -> None:
 def test_mcp_rejects_paths(pack):
     for tool, extra in [
         ("lint_pack", {}),
+        ("describe_facts", {}),
         ("check_action", {"facts": {}}),
         ("explain_rule", {"rule_id": "us.144.d.holding_period"}),
     ]:
@@ -241,3 +249,27 @@ def test_mcp_cache_invalidates_when_pack_files_change(tmp_path, monkeypatch):
         {"pack": "us-rule-144", "facts": {"seller.affiliate": False}},
     )
     assert len(calls) == 2
+
+
+def test_describe_facts_matches_declarations():
+    pack = "us-rule-144"
+    path = Path(__file__).resolve().parents[1] / "packs" / pack / "pack.yaml"
+    specs = yaml.safe_load(path.read_text(encoding="utf-8"))["facts"]
+    expected = {
+        name: {"source_pack": pack} | {key: spec.get(key) for key in ("type", "values", "doc")}
+        for name, spec in specs.items()
+    }
+    assert call("describe_facts", {"pack": pack}) == {"pack": pack, "facts": expected}
+
+
+def test_describe_facts_includes_delegated_inputs():
+    root = Path(__file__).resolve().parents[1] / "packs"
+    pack = "uk-crypto-promotions"
+    origins = {}
+    for name in (pack, "uk-financial-promotion"):
+        specs = yaml.safe_load((root / name / "pack.yaml").read_text(encoding="utf-8"))["facts"]
+        for key in specs:
+            origins.setdefault(key, name)
+    facts = call("describe_facts", {"pack": pack})["facts"]
+    assert list(facts) == sorted(origins)
+    assert {key: spec["source_pack"] for key, spec in facts.items()} == origins

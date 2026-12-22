@@ -18,7 +18,7 @@ from .integration_support import (
     tool_result,
 )
 
-TOOLS = ["check_action", "explain_rule", "lint_pack", "list_packs"]
+TOOLS = ["check_action", "describe_facts", "explain_rule", "lint_pack", "list_packs"]
 
 
 def test_mcp_real_client_calls_every_tool(tmp_path):
@@ -42,6 +42,9 @@ def test_mcp_real_client_calls_every_tool(tmp_path):
             )
         )
         out["packs"] = tool_result(await s.call_tool("list_packs", {}))
+        out["schema"] = tool_result(
+            await s.call_tool("describe_facts", {"pack": "uk-crypto-promotions"})
+        )
         out["lint"] = tool_result(await s.call_tool("lint_pack", {"pack": "us-rule-144"}))
         # Errors are tool errors with a readable message, not protocol failures.
         out["bad_pack"] = await s.call_tool("check_action", {"pack": "../etc", "facts": {}})
@@ -62,6 +65,12 @@ def test_mcp_real_client_calls_every_tool(tmp_path):
         assert a.read_only_hint is True and a.destructive_hint is False
         assert a.idempotent_hint is True and a.open_world_hint is False
 
+    facts = out["schema"]["facts"]
+    assert list(facts) == sorted(facts)
+    assert {spec["source_pack"] for spec in facts.values()} == {
+        "uk-crypto-promotions",
+        "uk-financial-promotion",
+    }
     rec = out["check"]
     assert rec["verdict"] == "violation"
     assert [f["rule"] for f in rec["findings"]] == ["us.144.d.holding_period"]

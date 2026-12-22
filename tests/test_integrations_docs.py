@@ -367,7 +367,13 @@ def test_mcp_config_snippets_start_a_working_server(name, tmp_path):
         pytest.skip(f"{command} not installed")
     args = [localise(a) for a in args]
     out = mcp_session_run(command, args, smoke, cwd=tmp_path)
-    assert out["tools"] == ["check_action", "explain_rule", "lint_pack", "list_packs"]
+    assert out["tools"] == [
+        "check_action",
+        "describe_facts",
+        "explain_rule",
+        "lint_pack",
+        "list_packs",
+    ]
     assert out["record"]["verdict"] == "violation"
     assert len(out["packs"]) == 11
 
@@ -386,7 +392,9 @@ def test_mcp_python_client_snippet(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(VENV_BIN) + os.pathsep + os.environ.get("PATH", ""))
     out = exec_python(SNIPPETS["mcp-python-client"].body, tmp_path)
     lines = out.strip().splitlines()
-    assert lines[0] == "['check_action', 'explain_rule', 'list_packs', 'lint_pack']"
+    assert (
+        lines[0] == "['check_action', 'explain_rule', 'list_packs', 'lint_pack', 'describe_facts']"
+    )
     assert lines[1].startswith("escalate ")
 
 

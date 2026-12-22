@@ -185,6 +185,7 @@ GUIDE: dict[str, Any] = {
             "check_action": "check_action(pack, facts, require_approved=true) -> decision record",
             "explain_rule": "explain_rule(pack, rule_id) -> rule, cited text, exceptions",
             "list_packs": "list_packs() -> packs with their declared facts",
+            "describe_facts": "describe_facts(pack) -> declared inputs for check_action",
             "lint_pack": "lint_pack(pack) -> lint issues",
         },
         "notes": "All tools are read-only, idempotent and closed-world. `pack` is a bare pack "
