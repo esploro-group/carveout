@@ -84,8 +84,27 @@ GUIDE: dict[str, Any] = {
         },
         {
             "name": "check",
-            "usage": "carveout check <pack> --facts FILE|- [--no-require-approved] [--json]",
-            "does": "Decide a proposed action. Exit code = verdict (see exit_codes).",
+            "usage": "carveout check <pack> --facts FILE|- [--no-require-approved] "
+            "[--sign KEYFILE --sign-out SIGFILE] [--json]",
+            "does": "Decide a proposed action. Exit code = verdict (see exit_codes). "
+            "--sign also writes a detached Ed25519 signature of the record (needs the "
+            "`sign` extra); stdout is still exactly the record.",
+            "json": True,
+        },
+        {
+            "name": "keygen",
+            "usage": "carveout keygen <out-prefix> [--json]",
+            "does": "Generate an Ed25519 keypair for `check --sign` / `verify`, offline "
+            "(needs the `sign` extra): writes PREFIX.key (secret) and PREFIX.pub.",
+            "json": True,
+        },
+        {
+            "name": "verify",
+            "usage": "carveout verify <record.json> <signature.json> "
+            "--public-key PUBFILE_OR_HEX [--json]",
+            "does": "Check a decision record's own decision_id and that a detached signature "
+            "over it was made by the trusted --public-key (required; needs the `sign` "
+            "extra). Exit 0 only if both hold.",
             "json": True,
         },
         {
@@ -146,8 +165,8 @@ GUIDE: dict[str, Any] = {
     "json_output": (
         "With --json, stdout is one JSON document. On an error it is "
         '{"error": {"type": "...", "message": "..."}} (types: pack_not_found, pack_error, '
-        "pack_invalid, invalid_facts, rule_not_found, lean_error, usage) and the exit code is 1 "
-        "(2 for usage)."
+        "pack_invalid, invalid_facts, rule_not_found, lean_error, sign_unavailable, sign_error, "
+        "invalid_record, invalid_signature, usage) and the exit code is 1 (2 for usage)."
     ),
     "check_json_example": {
         "command": "carveout check us-rule-144 --facts resale.yaml --no-require-approved --json",

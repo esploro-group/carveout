@@ -15,7 +15,8 @@ Try it with no setup: `uvx --from git+https://github.com/esploro-group/carveout 
 
 ## Interfaces
 
-- CLI: `carveout demo | guide | packs | check | explain | report | lint | certify | export-lean | ingest | ui | mcp`; every data command takes `--json`
+- CLI: `carveout demo | guide | packs | check | keygen | verify | explain | report | lint | certify | export-lean | ingest | ui | mcp`; every data command takes `--json`
+- Signed decision records (extra `sign`, offline): `carveout keygen PREFIX`, `carveout check ... --sign PREFIX.key --sign-out SIG --json > REC`, `carveout verify REC SIG --public-key PREFIX.pub` (the trusted key is required; a signature by any other key fails)
 - MCP server (stdio, read-only): `carveout mcp`; tools check_action, explain_rule, list_packs, lint_pack, describe_facts; `pack` is a bare pack id
 - Web UI: `carveout ui` (extra `ui`), local only on 127.0.0.1
 

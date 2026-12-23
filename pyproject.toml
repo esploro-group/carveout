@@ -51,6 +51,8 @@ Changelog = "https://github.com/esploro-group/carveout/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 ingest = ["httpx>=0.27", "lxml>=5"]
 mcp = ["mcp>=2.3,<3"]
+# `carveout check --sign` / `carveout verify`: offline Ed25519 signing of decision records.
+sign = ["cryptography>=42"]
 # `carveout ui`: the local web UI. The front end is a prebuilt Vue bundle shipped in the package,
 # so no Node is needed to run it.
 ui = ["starlette>=0.40", "uvicorn>=0.30"]

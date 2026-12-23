@@ -38,8 +38,8 @@ from .model import (
     Tri,
     Verdict,
 )
+from .provenance import Signature, pack_digest
 from .provenance import decision_id as _decision_id
-from .provenance import pack_digest
 
 FactValue = bool | int | str
 Facts = Mapping[str, FactValue]
@@ -392,6 +392,17 @@ class Decision:
         }
         rec["decision_id"] = self.decision_id or _decision_id(rec)
         return rec
+
+    def sign(self, private_key_hex: str) -> Signature:
+        """Sign ``self.to_record()`` with a raw-hex Ed25519 private key (see
+        :mod:`carveout.provenance`): an opt-in, offline way to bind this decision to a key its
+        holder controls. Needs the ``sign`` extra. A verifier checks it against the signer's
+        public key, which they must already trust (``verify_signature(record, sig, public_key)``
+        or ``carveout verify RECORD SIG --public-key PUB``); the key embedded in the returned
+        :class:`~carveout.provenance.Signature` is informational only."""
+        from .provenance import sign_record
+
+        return sign_record(self.to_record(), private_key_hex)
 
 
 def _cached_digest(pack: Pack) -> str:

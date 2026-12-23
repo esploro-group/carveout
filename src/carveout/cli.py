@@ -1,5 +1,5 @@
-"""Command line: ``carveout demo|guide|packs|check|explain|report|lint|certify|export-lean|ingest|
-ui|mcp``. Bare ``carveout`` prints an overview.
+"""Command line: ``carveout demo|guide|packs|check|keygen|verify|explain|report|lint|certify|
+export-lean|ingest|ui|mcp``. Bare ``carveout`` prints an overview.
 
 ``carveout check`` exit codes (only ``compliant`` exits 0, so a script can never mistake any
 other answer for a pass): 0 compliant, 3 violation, 4 escalate, 5 not_applicable, 1 pack or input
@@ -8,6 +8,10 @@ error, 2 usage error.
 ``carveout export-lean`` and ``carveout certify`` need Lean 4 (``lake`` on PATH or in
 ~/.elan/bin) only for ``--build`` and for certifying; ``certify`` exits 0 only when the kernel
 checks the certificate (and the certificates of every delegated pack).
+
+``carveout check --sign`` and ``carveout verify`` need the ``sign`` extra (``cryptography``),
+offline Ed25519 signing of decision records; ``carveout keygen`` makes a keypair.
+``carveout verify`` requires ``--public-key``, the signer's key the verifier already trusts.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from .dsl import PackError, list_packs, load_facts_yaml, load_pack, resolve_pack
 from .engine import InputError, PackInvalid, check
 from .lint import explain_rule, lint_pack, pack_report
 from .model import Pack, Verdict
+from .provenance import Signature, SigningUnavailable
 from .sensitivity import sensitivity_report
 
 app = typer.Typer(
@@ -214,10 +219,27 @@ def check_cmd(
             help="Expected pack_digest (sha256 hex); fail closed on mismatch",
         ),
     ] = None,
+    sign: Annotated[
+        Path | None,
+        typer.Option(
+            "--sign",
+            help="Sign the decision record with this Ed25519 private key file (hex, from "
+            "`carveout keygen`); needs --sign-out and the `sign` extra",
+        ),
+    ] = None,
+    sign_out: Annotated[
+        Path | None,
+        typer.Option("--sign-out", help="Where to write the signature JSON (required with --sign)"),
+    ] = None,
     corpus: CorpusOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
-    """Decide a proposed action. Exit 0 compliant, 3 violation, 4 escalate, 5 not_applicable."""
+    """Decide a proposed action. Exit 0 compliant, 3 violation, 4 escalate, 5 not_applicable.
+
+    With --sign KEYFILE --sign-out SIGFILE, also writes a detached signature of the record to
+    SIGFILE (stdout is still exactly one JSON document: the record, unchanged)."""
+    if sign is not None and sign_out is None:
+        raise _fail("error: --sign needs --sign-out FILE", 2, as_json, "usage")
     p = _load(pack, corpus, as_json)
     raw = _read_facts(facts, as_json)
     try:
@@ -228,6 +250,28 @@ def check_cmd(
         raise _fail(f"error: {e}", as_json=as_json, kind="pack_invalid") from e
     except InputError as e:
         raise _fail(f"error: invalid facts: {e}", as_json=as_json, kind="invalid_facts") from e
+    sig_path: Path | None = None
+    if sign is not None:
+        try:
+            key_hex = sign.read_text(encoding="utf-8")
+        except OSError as e:
+            raise _fail(
+                f"error: cannot read signing key {sign}: {e}", as_json=as_json, kind="sign_error"
+            ) from e
+        try:
+            signature = d.sign(key_hex)
+        except (SigningUnavailable, ValueError) as e:
+            raise _fail(f"error: {e}", as_json=as_json, kind="sign_error") from e
+        try:
+            sign_out.write_text(
+                json.dumps(signature.to_dict(), indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as e:
+            raise _fail(
+                f"error: cannot write signature {sign_out}: {e}", as_json=as_json, kind="sign_error"
+            ) from e
+        sig_path = sign_out
     if as_json:
         _dump(d.to_record())
     else:
@@ -252,6 +296,8 @@ def check_cmd(
             )
         for r in d.reasons:
             typer.echo(f"  - {r}")
+        if sig_path is not None:
+            typer.echo(f"signed: wrote {sig_path} (ed25519)")
     raise typer.Exit(EXIT_CODES[d.verdict])
 
 
@@ -299,6 +345,135 @@ def explain(
         if ex["reason"]:
             typer.echo(w.fill("reason: " + ex["reason"]))
     typer.echo(f"  {info['semantics']}")
+
+
+@app.command()
+def keygen(
+    out: Annotated[
+        Path,
+        typer.Argument(help="Prefix for the key files: writes PREFIX.key and PREFIX.pub"),
+    ],
+    as_json: JsonOpt = False,
+) -> None:
+    """Generate an Ed25519 keypair for `check --sign` / `verify` (needs the `sign` extra). No
+    network; nothing but the two files is written. PREFIX.key is secret and should not be
+    committed; hand PREFIX.pub (or its hex) to whoever runs `verify`."""
+    from .provenance import write_signing_keypair
+
+    priv_path = Path(f"{out}.key")
+    pub_path = Path(f"{out}.pub")
+    try:
+        pub_hex = write_signing_keypair(priv_path, pub_path)
+    except SigningUnavailable as e:
+        raise _fail(f"error: {e}", as_json=as_json, kind="sign_unavailable") from e
+    except OSError as e:  # includes FileExistsError: never overwrite an existing key
+        raise _fail(f"error: {e}", as_json=as_json, kind="sign_error") from e
+    if as_json:
+        _dump(
+            {
+                "private_key_file": str(priv_path),
+                "public_key_file": str(pub_path),
+                "public_key": pub_hex,
+            }
+        )
+    else:
+        typer.echo(f"wrote {priv_path} (secret, keep it out of version control)")
+        typer.echo(f"wrote {pub_path}")
+        typer.echo(f"public key: {pub_hex}")
+
+
+@app.command()
+def verify(
+    record: Annotated[
+        Path, typer.Argument(help="Decision record JSON file written by `check --json`")
+    ],
+    signature: Annotated[
+        Path, typer.Argument(help="Signature JSON file written by `check --sign-out`")
+    ],
+    public_key: Annotated[
+        str | None,
+        typer.Option(
+            "--public-key",
+            help="Required. The signer's trusted public key: a .pub file from `carveout keygen`, "
+            "or its 64-character hex",
+        ),
+    ] = None,
+    as_json: JsonOpt = False,
+) -> None:
+    """Verify a decision record against a detached signature and a trusted public key (needs the
+    `sign` extra): the record still hashes to its own decision_id, and the signature (over the
+    record's exact canonical JSON) was made by --public-key. Exit 0 only if both hold; any edit to
+    the record, including decided_at, or a signature by any other key, fails this."""
+    from .api import verify_record as _verify_record
+    from .provenance import verify_signature
+
+    if public_key is None:
+        raise _fail(
+            "error: verify needs --public-key PUBFILE_OR_HEX (the signer's trusted public key)",
+            2,
+            as_json,
+            "usage",
+        )
+    key_path = Path(public_key)
+    if key_path.is_file():
+        try:
+            trusted_hex = key_path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError) as e:
+            raise _fail(
+                f"error: cannot read public key {key_path}: {e}", as_json=as_json, kind="sign_error"
+            ) from e
+    else:
+        trusted_hex = public_key.strip()
+    try:
+        rec_data = json.loads(record.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise _fail(
+            f"error: cannot read record {record}: {e}", as_json=as_json, kind="invalid_record"
+        ) from e
+    if not isinstance(rec_data, dict):
+        raise _fail(
+            f"error: record {record} must be a JSON object", as_json=as_json, kind="invalid_record"
+        )
+    try:
+        sig = Signature.from_dict(json.loads(signature.read_text(encoding="utf-8")))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError) as e:
+        raise _fail(
+            f"error: cannot read signature {signature}: {e}",
+            as_json=as_json,
+            kind="invalid_signature",
+        ) from e
+    decision_id_ok = _verify_record(rec_data)
+    try:
+        signature_ok = verify_signature(rec_data, sig, trusted_hex)
+    except SigningUnavailable as e:
+        raise _fail(f"error: {e}", as_json=as_json, kind="sign_unavailable") from e
+    except ValueError as e:
+        raise _fail(
+            f"error: --public-key is neither a readable file nor valid hex: {e}",
+            2,
+            as_json,
+            "usage",
+        ) from e
+    ok = decision_id_ok and signature_ok
+    result = {
+        "ok": ok,
+        "decision_id_ok": decision_id_ok,
+        "signature_ok": signature_ok,
+        "decision_id": rec_data.get("decision_id"),
+        "signed_decision_id": sig.decision_id,
+        "public_key": trusted_hex.lower(),
+    }
+    if as_json:
+        _dump(result)
+    else:
+        state = "OK" if decision_id_ok else "MISMATCH"
+        typer.echo(f"decision_id: {state} ({result['decision_id']})")
+        typer.echo(
+            f"signature:   {'OK' if signature_ok else 'INVALID'} "
+            f"({sig.algorithm}, trusted key {trusted_hex.lower()[:16]}...)"
+        )
+        typer.echo(f"verify: {'PASSED' if ok else 'FAILED'}")
+    raise typer.Exit(0 if ok else 1)
 
 
 @app.command()

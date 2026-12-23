@@ -61,6 +61,16 @@ First public version.
 - CI checks `vendor/lexcore` with `scripts/sync_lexcore.py --check`.
 - CI exports a CycloneDX 1.5 SBOM of the locked runtime dependencies from `uv.lock`, checks it
   with `scripts/check_sbom.py` and uploads it as the `carveout-sbom-cyclonedx` artifact (#42).
+- Signed decision records (needs the `sign` extra, offline, no network): `carveout keygen` makes
+  an Ed25519 keypair; `carveout check --sign KEYFILE --sign-out SIGFILE` writes a detached
+  signature over the record's exact canonical JSON (every field, including `decided_at`);
+  `carveout verify RECORD SIGNATURE --public-key PUBFILE_OR_HEX` checks that the signature was
+  made by that trusted key (required; the key embedded in a signature is never trusted on its
+  own, so a record edited and re-signed with another key fails) and that the record still hashes
+  to its own `decision_id`, failing on any edit to either. `keygen` creates the private key with
+  mode 0600 and never overwrites an existing key. `Decision.sign()` and
+  `carveout.provenance.{sign_record,verify_signature,generate_signing_key}` are the Python
+  equivalents (#43).
 
 ### Changed
 

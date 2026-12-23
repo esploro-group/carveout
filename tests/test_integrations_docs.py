@@ -63,6 +63,7 @@ KNOWN = {
     "http-curl",
     "decision-record",
     "decision-verify",
+    "decision-sign-cli",
     "python-certify",  # run by tests/lean/test_integrations_certify.py (needs Lean)
 }
 
@@ -513,3 +514,16 @@ def test_decision_verify_snippet(tmp_path):
     )
     (tmp_path / "decision.json").write_text(proc.stdout)
     exec_python(SNIPPETS["decision-verify"].body, tmp_path)
+
+
+def test_decision_sign_cli_snippet(tmp_path):
+    """keygen, check --sign, verify (passes), tamper with one field, verify (fails)."""
+    pytest.importorskip("cryptography")
+    (tmp_path / "examples").mkdir()
+    shutil.copy(REPO / "examples" / "rule-144-resale.yaml", tmp_path / "examples")
+    proc = bash(SNIPPETS["decision-sign-cli"].body, tmp_path)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert proc.stdout.count("verify: PASSED") == 1
+    assert proc.stdout.count("verify: FAILED") == 1
+    assert (tmp_path / "audit-key.key").is_file() and (tmp_path / "audit-key.pub").is_file()
+    assert json.loads((tmp_path / "decision.sig.json").read_text())["algorithm"] == "ed25519"

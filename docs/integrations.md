@@ -482,6 +482,44 @@ assert not carveout.verify_record(tampered)
 Without Python: `decision_id` is
 `sha256(json.dumps(record minus decided_at and decision_id, sort_keys=True, separators=(",", ":"), ensure_ascii=False))`.
 
+### Signing decision records
+
+`decision_id` proves a record was not altered; it does not say who produced it. `carveout check
+--sign` adds an optional, offline Ed25519 signature that does: a detached signature over the
+record's exact canonical JSON (every field, including `decided_at`, so any later edit, anywhere,
+invalidates it). Signing needs the `sign` extra (`pip install 'carveout[sign]'`); nothing else in
+carveout does.
+
+**Key handling.** `carveout keygen PREFIX` makes a keypair offline, with no network call and
+nothing stored but the two files it writes: `PREFIX.key` (the private key, hex-encoded, written
+with mode 0600 where the filesystem allows it) and `PREFIX.pub` (the public key). Keep `PREFIX.key`
+secret and out of version control; it is the only way to produce a new valid signature. Hand
+`PREFIX.pub`, or just its hex, to whoever will run `verify`, over whatever channel you already
+trust them on; carveout has no key server and does not phone home to check one. To rotate a key,
+generate a new one and tell verifiers its new public key the same way; signatures already made
+with the old key keep verifying against it. `keygen` refuses to overwrite existing key files.
+
+**Verifying needs the trusted public key.** `carveout verify` requires `--public-key` (the
+`.pub` file or its hex) and fails unless the signature was made by exactly that key. The
+signature file also names the key that made it, but only for information: anyone could edit a
+record and sign it again with a fresh key of their own, so that embedded key is never trusted on
+its own. In Python: `carveout.provenance.verify_signature(record, signature, public_key)`.
+
+<!-- snippet: decision-sign-cli -->
+```sh
+carveout keygen audit-key                                 # writes audit-key.key and audit-key.pub
+carveout check us-rule-144 --facts examples/rule-144-resale.yaml --no-require-approved \
+  --sign audit-key.key --sign-out decision.sig.json --json > decision.json
+carveout verify decision.json decision.sig.json --public-key audit-key.pub   # verify: PASSED
+sed -i 's/"verdict": "violation"/"verdict": "compliant"/' decision.json      # edit one field
+carveout verify decision.json decision.sig.json --public-key audit-key.pub || true   # verify: FAILED
+```
+
+`carveout verify` exits 0 only if the record still hashes to its `decision_id` and the signature
+was made by the trusted key over the record as it is now; any edit, including one `decision_id`
+does not cover, or a signature by any other key, fails it. Leaving out `--public-key` is a usage
+error (exit 2).
+
 ## Certify a decision in Lean
 
 `carveout certify` (CLI) and `carveout.certify` (Python) export the pack to Lean 4 and have the
