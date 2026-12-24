@@ -151,6 +151,30 @@ def test_redact_keeps_provision_ids():
     assert redact("cannot read '/srv/secret/packs/x/pack.yaml'") == "cannot read '<path>'"
 
 
+def test_redact_normalizes_windows_relative_paths(monkeypatch):
+    from carveout import safety
+
+    monkeypatch.setattr(
+        safety,
+        "_roots",
+        lambda: [
+            (r"C:\work\carveout" + "\\", ""),
+            (r"C:\work\carveout", "."),
+            (r"C:\Users\dev" + "\\", "<path>/"),
+        ],
+    )
+    assert (
+        safety.redact(r"C:\work\carveout\packs\uk-financial-promotion\rules\fsma-s21.yaml")
+        == "packs/uk-financial-promotion/rules/fsma-s21.yaml"
+    )
+    assert (
+        safety.redact(r"cannot read 'C:\work\carveout\corpus\en\doc.txt': invalid")
+        == "cannot read 'corpus/en/doc.txt': invalid"
+    )
+    assert safety.redact(r"C:\Users\dev\work\pack.yaml") == "<path>/work/pack.yaml"
+    assert safety.redact(r"D:\secret\packs\x\pack.yaml") == "<path>"
+
+
 def test_mcp_rejects_oversized_facts():
     from carveout.safety import MAX_FACTS_BYTES
 

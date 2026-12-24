@@ -111,6 +111,12 @@ def redact(text: str) -> str:
     """``text`` with the server's absolute paths made relative or replaced by ``<path>``."""
     for prefix, repl in _roots():
         if len(prefix) > 1:
+            if prefix.endswith("\\") and prefix in text:
+                text = re.sub(
+                    re.escape(prefix) + r"([^\s'\"<>]+)",
+                    lambda m, r=repl: r + m.group(1).replace("\\", "/"),
+                    text,
+                )
             text = text.replace(prefix, repl)
     return _ABS_PATH.sub("<path>", text)
 
