@@ -71,7 +71,7 @@ SHOTS = [
     (
         "report.png",
         "carveout report: coverage of the MiCA Title II pack",
-        ["carveout report eu-mica-crypto | grep -v '^    '"],
+        ["carveout report eu-mica-crypto --summary"],
     ),
     (
         "certify.png",
