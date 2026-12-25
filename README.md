@@ -399,6 +399,8 @@ uv run carveout ui                                    # local web UI
 uv run carveout mcp                                   # read-only MCP server on stdio
 ```
 
+See [SPEC.md: lint codes](SPEC.md#lint-blocking-in-ci) for the L1-L6 checks and their severities.
+
 Only `compliant` exits 0, so a script can't mistake any other answer for a pass.
 Undeclared fact names and ill-typed values are rejected, and `--pack-digest HEX`
 (or `expect_digest=...` in `load_pack()` / `check()`) fails closed if the pack
