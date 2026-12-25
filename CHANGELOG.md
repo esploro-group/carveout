@@ -10,6 +10,8 @@ First public version.
 
 ### Added
 
+- `carveout report --summary` hides individual exceptions while keeping coverage counts,
+  unhandled markers and lint errors visible.
 - Fail-closed engine with strong-Kleene three-valued evaluation. Verdicts are `compliant`,
   `violation`, `escalate` and `not_applicable`; unknown facts, marked carve-outs and unapproved
   rules can never produce `compliant`.

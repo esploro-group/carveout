@@ -484,6 +484,9 @@ def report(
     pack: PackArg,
     corpus: CorpusOpt = None,
     as_json: JsonOpt = False,
+    summary: Annotated[
+        bool, typer.Option("--summary", help="Omit individual exceptions from the text report.")
+    ] = False,
     scenarios: Annotated[bool, typer.Option(help="Run scenario files")] = True,
     sensitivity: Annotated[
         bool,
@@ -530,6 +533,8 @@ def report(
     typer.echo(f"Exceptions: {sum(len(v) for v in ex.values())}")
     for st in ("encoded", "marked", "excluded"):
         typer.echo(f"  {st:9s} {len(ex[st]):3d}")
+        if summary:
+            continue
         for e in ex[st]:
             typer.echo(f"    - {e['rule']}#{e['id']}  handles {e['handles'] or '-'}")
             if e["when"]:

@@ -144,6 +144,56 @@ def test_report():
     assert rep["scenarios"] is None and rep["unhandled_markers"] == []
 
 
+def test_report_summary():
+    args = ["report", str(PACKS / "eu-mica-crypto")]
+    full = runner.invoke(app, args)
+    summary = runner.invoke(app, [*args, "--summary"])
+    assert full.exit_code == 0, full.output
+    assert summary.exit_code == 0, summary.output
+    assert "handles [" in full.output
+    assert "handles [" not in summary.output
+    assert "Exception markers in cited provisions" in summary.output
+    assert len(summary.output.splitlines()) <= 20
+    assert summary.output.splitlines() == [
+        line for line in full.output.splitlines() if not line.startswith("    ")
+    ]
+
+
+def test_report_summary_keeps_diagnostics(monkeypatch):
+    from carveout.cli import pack_report
+
+    def with_diagnostics(pack, **kwargs):
+        rep = pack_report(pack, **kwargs)
+        rep["unhandled_markers"] = [
+            {"rule": "r1", "marker": "m1", "kind": "exception", "text": "unless exempt"}
+        ]
+        rep["lint"] = [
+            {
+                "severity": "error",
+                "file": "rules.yaml",
+                "rule_id": "r1",
+                "code": "L1",
+                "message": "missing exception",
+            }
+        ]
+        return rep
+
+    monkeypatch.setattr("carveout.cli.pack_report", with_diagnostics)
+    result = runner.invoke(app, ["report", UK, "--summary", "--no-scenarios"])
+    assert result.exit_code == 0, result.output
+    assert "r1: m1 (exception) 'unless exempt'" in result.output
+    assert "rules.yaml: r1: [L1] missing exception" in result.output
+    assert "Scenarios:" not in result.output
+
+
+def test_report_summary_preserves_json():
+    args = ["report", UK, "--json", "--no-scenarios"]
+    full = runner.invoke(app, args)
+    summary = runner.invoke(app, [*args, "--summary"])
+    assert summary.exit_code == full.exit_code == 0
+    assert json.loads(summary.output) == json.loads(full.output)
+
+
 def test_packs_listing():
     r = runner.invoke(app, ["packs"])
     assert "uk-crypto-promotions" in r.output
