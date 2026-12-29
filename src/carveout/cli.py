@@ -117,7 +117,7 @@ def demo(
     show_facts: Annotated[
         bool, typer.Option("--show-facts", help="Print the facts of a tour step as YAML and exit")
     ] = False,
-    step: Annotated[str, typer.Option(help="Tour step for --show-facts")] = "violation",
+    step: Annotated[str | None, typer.Option(help="Tour step for --show-facts (default: violation)")] = None,
     certify: Annotated[
         bool | None,
         typer.Option(
@@ -134,9 +134,13 @@ def demo(
     from .tour import STEPS, data_text
     from .tour import step as tour_step
 
+    if step is not None and not show_facts:
+        raise _fail("error: --step needs --show-facts", 2, as_json, "usage")
+
     if show_facts:
+        step_to_load = step or "violation"
         try:
-            s = tour_step(step)
+            s = tour_step(step_to_load)
         except KeyError as e:
             ids = ", ".join(x.id for x in STEPS)
             raise _fail(f"error: {e.args[0]} (steps: {ids})", 2, as_json, "usage") from e

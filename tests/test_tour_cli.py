@@ -83,6 +83,16 @@ def test_demo_show_facts_round_trips_through_check(tmp_path):
     assert runner.invoke(app, ["demo", "--show-facts", "--step", "nope"]).exit_code == 2
 
 
+def test_demo_step_without_show_facts_is_usage_error():
+    r = runner.invoke(app, ["demo", "--step", "escalate-unknown"])
+    assert r.exit_code == 2
+    assert "--show-facts" in r.output
+    r_json = runner.invoke(app, ["demo", "--step", "escalate-unknown", "--json"])
+    assert r_json.exit_code == 2
+    err = json.loads(r_json.stdout)["error"]
+    assert err["type"] == "usage"
+
+
 def test_demo_show_facts_json():
     r = runner.invoke(app, ["demo", "--show-facts", "--json"])
     assert r.exit_code == 0, r.output
