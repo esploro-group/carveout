@@ -319,3 +319,13 @@ def test_check_deeply_nested_facts_is_invalid_facts(tmp_path):
     assert r.exit_code == 1, r.output
     assert json.loads(r.stdout)["error"]["type"] == "invalid_facts"
     assert "Traceback" not in r.output
+
+
+def test_check_impossible_date_facts_is_invalid_facts(tmp_path):
+    facts = tmp_path / "facts.yaml"
+    facts.write_text("some.fact: 2026-02-30\n")
+    r = runner.invoke(app, ["check", UK, "-f", str(facts), "--json"])
+    assert r.exit_code == 1, r.output
+    payload = json.loads(r.stdout)
+    assert payload["error"]["type"] == "invalid_facts"
+    assert "Traceback" not in r.output

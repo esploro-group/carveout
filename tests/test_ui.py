@@ -146,6 +146,10 @@ def test_check_input_errors(client):
     r = client.post("/api/check", json={"pack": "us-rule-144", "facts_text": "a: [unclosed"})
     assert r.status_code == 400
     r = client.post(
+        "/api/check", json={"pack": "us-rule-144", "facts_text": "some.fact: 2026-02-30\n"}
+    )
+    assert r.status_code == 400
+    r = client.post(
         "/api/check", content=b"pack=us-rule-144", headers={"content-type": "text/plain"}
     )
     assert r.status_code == 415  # JSON only: a cross-site form post cannot reach it

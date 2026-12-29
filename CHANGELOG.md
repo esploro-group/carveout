@@ -121,6 +121,8 @@ First public version.
 
 ### Fixed
 
+- A facts file or `facts_text` with an impossible date such as `2026-02-30` is reported as invalid
+  facts instead of crashing (#119).
 - `carveout demo --show-facts --json` prints the step's facts as JSON instead of YAML (#105).
 - Facts that give the same name twice, once nested and once dotted (`seller: {affiliate: ...}` and
   `seller.affiliate`), are rejected with `InputError` instead of the last one silently winning (#95).
