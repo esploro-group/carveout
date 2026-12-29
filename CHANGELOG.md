@@ -121,6 +121,8 @@ First public version.
 
 ### Fixed
 
+- `carveout demo --step` without `--show-facts` is a usage error (exit 2) instead of being
+  silently ignored (#120).
 - A facts file or `facts_text` with an impossible date such as `2026-02-30` is reported as invalid
   facts instead of crashing (#119).
 - `carveout demo --show-facts --json` prints the step's facts as JSON instead of YAML (#105).

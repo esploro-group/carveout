@@ -69,6 +69,23 @@ def test_demo_json():
     assert [s["verdict"] for s in out["steps"]] == [s.expect for s in STEPS]
 
 
+@pytest.mark.parametrize("step_id", ["escalate-unknown", "violation", "nope", ""])
+@pytest.mark.parametrize("as_json", [False, True])
+def test_demo_step_requires_show_facts(step_id, as_json):
+    args = ["demo", "--no-certify", "--step", step_id]
+    if as_json:
+        args.append("--json")
+    r = runner.invoke(app, args)
+    assert r.exit_code == 2, r.output
+    assert "--step needs --show-facts" in r.stderr
+    if as_json:
+        error = json.loads(r.stdout)["error"]
+        assert error["type"] == "usage"
+        assert error["message"] == "--step needs --show-facts"
+    else:
+        assert r.stdout == ""
+
+
 def test_demo_show_facts_round_trips_through_check(tmp_path):
     r = runner.invoke(app, ["demo", "--show-facts"])
     assert r.exit_code == 0
