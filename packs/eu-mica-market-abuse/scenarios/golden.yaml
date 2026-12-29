@@ -1,6 +1,7 @@
 # Golden scenarios. Rules are draft: require_approved: false where asserting violation/compliant.
 # &base: an issuer holding inside information that it disclosed properly, an insider who does not
-# deal, recommend or disclose, and trading/dissemination/opinion behaviour that is not abusive.
+# deal, recommend or disclose, and trading/dissemination/opinion behaviour that is not abusive,
+# with order-flow indicators below the illustrative, configurable thresholds in pack.yaml.
 
 - name: baseline is compliant
   require_approved: false
@@ -37,6 +38,17 @@
     conduct.previously_took_position: true
     conduct.profited_from_opinion: true
     conduct.conflict_disclosed_simultaneously: true
+    position.dominant_over_supply_or_demand: false
+    position.share_of_available_supply_bps: 300
+    position.fixes_prices_or_unfair_conditions: false
+    orders.placed_on_trading_platform: true
+    orders.disrupts_or_delays_platform: false
+    orders.peak_messages_per_second: 20
+    orders.obscures_genuine_orders: false
+    orders.order_to_trade_ratio: 4
+    orders.cancelled_within_window_bps: 1500
+    orders.creates_false_signal_or_trend: false
+    orders.share_of_visible_depth_bps: 800
   expect: {verdict: compliant, findings: {}}
 
 # ------------------------------------------------------------------------------- scope
@@ -257,6 +269,144 @@
   require_approved: false
   facts: {<<: *base, conduct.conflict_disclosed_simultaneously: null}
   expect: {verdict: escalate, findings: {eu.mica.art91.3c.undisclosed_position_opinion: escalate}}
+
+# Art 91(3)(a) and (b). Thresholds are the illustrative, configurable `illustrative_*` conditions
+# in pack.yaml (not legal guidance). The Art 91(2)(a) effect that Art 91(3)(b) requires also
+# engages eu.mica.art91.2a.false_signals_or_abnormal_price, so those findings appear together.
+- name: Art 91(3)(a) cornering - supply share above the illustrative threshold, fixing prices
+  require_approved: false
+  facts: &corner {<<: *base, position.share_of_available_supply_bps: 4000, position.fixes_prices_or_unfair_conditions: true}
+  expect: {verdict: violation, findings: {eu.mica.art91.3a.dominant_position: violation}}
+
+- name: Art 91(3)(a) dominant position by reviewer judgement, supply share below the threshold
+  require_approved: false
+  facts: {<<: *corner, position.share_of_available_supply_bps: 1000, position.dominant_over_supply_or_demand: true}
+  expect: {verdict: violation, findings: {eu.mica.art91.3a.dominant_position: violation}}
+
+- name: Art 91(3)(a) large holding with no price-fixing or unfair-conditions effect
+  require_approved: false
+  facts: {<<: *corner, position.fixes_prices_or_unfair_conditions: false}
+  expect: {verdict: compliant, findings: {}}
+
+- name: Art 91(3)(a) below the threshold, dominance judgement unknown escalates
+  require_approved: false
+  facts: {<<: *corner, position.share_of_available_supply_bps: 1000, position.dominant_over_supply_or_demand: null}
+  expect: {verdict: escalate, findings: {eu.mica.art91.3a.dominant_position: escalate}}
+
+- name: Art 91(3)(a) price effect unknown escalates
+  require_approved: false
+  facts: {<<: *corner, position.fixes_prices_or_unfair_conditions: null}
+  expect: {verdict: escalate, findings: {eu.mica.art91.3a.dominant_position: escalate}}
+
+- name: Art 91(3)(b)(i) quote stuffing - message rate above the illustrative threshold, false signal
+  require_approved: false
+  facts: &stuffing {<<: *base, conduct.false_or_misleading_signal: true, conduct.legitimate_reasons: false, orders.peak_messages_per_second: 500}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.i.disrupting_trading_platform: violation
+
+- name: Art 91(3)(b)(i) high message rate with no Art 91(2)(a) effect
+  require_approved: false
+  facts: {<<: *base, orders.peak_messages_per_second: 500}
+  expect: {verdict: compliant, findings: {}}
+
+- name: Art 91(3)(b)(i) below the threshold, disruption judgement unknown escalates (not no)
+  require_approved: false
+  facts: {<<: *stuffing, orders.peak_messages_per_second: 20, orders.disrupts_or_delays_platform: null}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.i.disrupting_trading_platform: escalate
+
+- name: Art 91(3)(b)(i) high message rate, Art 91(2)(a) effect unknown escalates
+  require_approved: false
+  facts: {<<: *base, conduct.false_or_misleading_signal: null, orders.peak_messages_per_second: 500}
+  expect:
+    verdict: escalate
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: escalate
+      eu.mica.art91.3b.i.disrupting_trading_platform: escalate
+
+- name: Art 91(3)(b)(i) disruption by reviewer judgement, message rate below the threshold
+  require_approved: false
+  facts: {<<: *stuffing, orders.peak_messages_per_second: 20, orders.disrupts_or_delays_platform: true}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.i.disrupting_trading_platform: violation
+
+- name: Art 91(3)(b) no orders placed on a trading platform
+  require_approved: false
+  facts: {<<: *base, orders.placed_on_trading_platform: false, orders.peak_messages_per_second: 500, orders.order_to_trade_ratio: 80, orders.share_of_visible_depth_bps: 7000}
+  expect: {verdict: compliant, findings: {}}
+
+- name: Art 91(3)(b)(ii) order-to-trade ratio above the illustrative threshold, false signal
+  require_approved: false
+  facts: &obscuring {<<: *base, conduct.secures_abnormal_price: true, conduct.legitimate_reasons: false, orders.order_to_trade_ratio: 80}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.ii.obscuring_genuine_orders: violation
+
+- name: Art 91(3)(b)(ii) most orders cancelled within the window, abnormal price
+  require_approved: false
+  facts: {<<: *obscuring, orders.order_to_trade_ratio: 4, orders.cancelled_within_window_bps: 9500}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.ii.obscuring_genuine_orders: violation
+
+- name: Art 91(3)(b)(ii) high ratio and cancellations with no Art 91(2)(a) effect
+  require_approved: false
+  facts: {<<: *base, orders.order_to_trade_ratio: 80, orders.cancelled_within_window_bps: 9500}
+  expect: {verdict: compliant, findings: {}}
+
+- name: Art 91(3)(b)(ii) cancellation share and judgement unknown, ratio below threshold, escalates
+  require_approved: false
+  facts: {<<: *obscuring, orders.order_to_trade_ratio: 4, orders.cancelled_within_window_bps: null, orders.obscures_genuine_orders: null}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.ii.obscuring_genuine_orders: escalate
+
+- name: Art 91(3)(b)(iii) layering - one-sided depth share above the illustrative threshold
+  require_approved: false
+  facts: &layering {<<: *base, conduct.false_or_misleading_signal: true, conduct.legitimate_reasons: false, orders.share_of_visible_depth_bps: 7000}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.iii.false_signal_orders: violation
+
+- name: Art 91(3)(b)(iii) orders entered to exacerbate a trend, by reviewer judgement
+  require_approved: false
+  facts: {<<: *layering, orders.share_of_visible_depth_bps: 800, orders.creates_false_signal_or_trend: true}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.iii.false_signal_orders: violation
+
+- name: Art 91(3)(b)(iii) large resting orders with no Art 91(2)(a) effect
+  require_approved: false
+  facts: {<<: *base, orders.share_of_visible_depth_bps: 7000}
+  expect: {verdict: compliant, findings: {}}
+
+- name: Art 91(3)(b)(iii) below the threshold, signal judgement unknown escalates (not no)
+  require_approved: false
+  facts: {<<: *layering, orders.share_of_visible_depth_bps: 800, orders.creates_false_signal_or_trend: null}
+  expect:
+    verdict: violation
+    findings:
+      eu.mica.art91.2a.false_signals_or_abnormal_price: violation
+      eu.mica.art91.3b.iii.false_signal_orders: escalate
 
 # ------------------------------------------------------------------------------- default approval
 - name: default require_approved - compliant facts escalate (rules are draft)

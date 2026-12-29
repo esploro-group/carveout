@@ -158,6 +158,72 @@
     all: [conduct.information_false_signal_or_abnormal_price, conduct.knew_or_ought_to_know_false]
   exceptions: []
 
+# Art 91(3)(a) and (b). The numeric indicators are {ref: illustrative_*} named conditions in
+# pack.yaml: ILLUSTRATIVE, CONFIGURABLE thresholds, not legal guidance and not from MiCA. Each is
+# OR'ed with a reviewer-judgement fact, so a below-threshold value with an unknown judgement
+# escalates rather than passing.
+- id: eu.mica.art91.3a.dominant_position
+  title: Market manipulation - securing a dominant position over supply or demand that fixes prices or creates unfair trading conditions
+  cites: ["eurlex:32023R1114:art91(1)", "eurlex:32023R1114:art91(3)", "eurlex:32023R1114:art91(3)(a)"]
+  status: draft
+  review: {by: null, at: null, notes: null}
+  applies: conduct.trade_order_or_behaviour
+  violated:
+    all:
+      - any: [position.dominant_over_supply_or_demand, {ref: illustrative_dominant_supply_share}]
+      - position.fixes_prices_or_unfair_conditions
+  exceptions: []
+
+# Art 91(3)(b): the orders must have "one of the effects referred to in paragraph 2, point (a)"
+# (conduct.false_or_misleading_signal or conduct.secures_abnormal_price), by one of (i)-(iii).
+- id: eu.mica.art91.3b.i.disrupting_trading_platform
+  title: Market manipulation - orders disrupting or delaying the functioning of the trading platform
+  cites:
+    - "eurlex:32023R1114:art91(1)"
+    - "eurlex:32023R1114:art91(3)"
+    - "eurlex:32023R1114:art91(3)(b)"
+    - "eurlex:32023R1114:art91(3)(b)(i)"
+  status: draft
+  review: {by: null, at: null, notes: null}
+  applies: orders.placed_on_trading_platform
+  violated:
+    all:
+      - &art91_2a_effect {any: [conduct.false_or_misleading_signal, conduct.secures_abnormal_price]}
+      - any: [orders.disrupts_or_delays_platform, {ref: illustrative_disruptive_message_rate}]
+  exceptions: []
+
+- id: eu.mica.art91.3b.ii.obscuring_genuine_orders
+  title: Market manipulation - orders making it more difficult to identify genuine orders on the trading platform
+  cites:
+    - "eurlex:32023R1114:art91(1)"
+    - "eurlex:32023R1114:art91(3)"
+    - "eurlex:32023R1114:art91(3)(b)"
+    - "eurlex:32023R1114:art91(3)(b)(ii)"
+  status: draft
+  review: {by: null, at: null, notes: null}
+  applies: orders.placed_on_trading_platform
+  violated:
+    all:
+      - *art91_2a_effect
+      - any: [orders.obscures_genuine_orders, {ref: illustrative_obscuring_order_pattern}]
+  exceptions: []
+
+- id: eu.mica.art91.3b.iii.false_signal_orders
+  title: Market manipulation - orders creating a false or misleading signal about supply, demand or price
+  cites:
+    - "eurlex:32023R1114:art91(1)"
+    - "eurlex:32023R1114:art91(3)"
+    - "eurlex:32023R1114:art91(3)(b)"
+    - "eurlex:32023R1114:art91(3)(b)(iii)"
+  status: draft
+  review: {by: null, at: null, notes: null}
+  applies: orders.placed_on_trading_platform
+  violated:
+    all:
+      - *art91_2a_effect
+      - any: [orders.creates_false_signal_or_trend, {ref: illustrative_one_sided_depth_share}]
+  exceptions: []
+
 - id: eu.mica.art91.3c.undisclosed_position_opinion
   title: Market manipulation - voicing an opinion after taking a position, profiting, without disclosing the conflict
   cites: ["eurlex:32023R1114:art91(1)", "eurlex:32023R1114:art91(3)", "eurlex:32023R1114:art91(3)(c)"]

@@ -4,7 +4,8 @@ title: "EU MiCA Title VI: market abuse involving crypto-assets"
 description: >
   Regulation (EU) 2023/1114 (MiCA), Title VI: Art 88 public disclosure of inside information
   (with the Art 88(2) delay conditions), Art 89 insider dealing, Art 90 unlawful disclosure,
-  Art 91 market manipulation. Inside information is decomposed into the Art 87 criteria. Cites
+  Art 91 market manipulation (Art 91(2)(a)-(c) and the Art 91(3)(a), (b)(i)-(iii) and (c)
+  examples). Inside information is decomposed into the Art 87 criteria. Cites
   the verbatim EUR-Lex corpus (consolidated 2024-01-09). Every rule is draft: nobody has done
   legal review. Recitals are not cited as rules. Attempts (Art 89(2), 91(1)) are not encoded
   separately.
@@ -45,6 +46,33 @@ scope_handles:
       Encoded in the scope: product.kind = excluded_by_art2_4 (financial instruments, deposits,
       funds, securitisation positions, insurance and pension products...) is outside the
       product.kind values the scope admits.
+
+# Named conditions, used in rules as {ref: <name>}.
+#
+# ILLUSTRATIVE, CONFIGURABLE THRESHOLDS - NOT LEGAL GUIDANCE. MiCA sets no numeric threshold for
+# Art 91(3)(a) or (b). The numbers below are placeholder calibrations of the kind a surveillance
+# team sets for itself; they are not taken from MiCA, ESMA or any competent authority, and nobody
+# has reviewed them. Change them here to your own calibration (this is the only place they are
+# set). Each indicator is one way to show that order flow is "likely to have that effect"; it is
+# combined with a reviewer-judgement fact by `any`, so a value below the threshold never turns an
+# unknown judgement into `no` (the rule escalates instead).
+conditions:
+  # Art 91(3)(a): share of the available supply held or controlled, at or above 25% (2500 bps).
+  illustrative_dominant_supply_share:
+    ge: [position.share_of_available_supply_bps, 2500]
+  # Art 91(3)(b)(i): peak order messages per second to the platform, at or above 200.
+  illustrative_disruptive_message_rate:
+    ge: [orders.peak_messages_per_second, 200]
+  # Art 91(3)(b)(ii): order-to-trade ratio at or above 50:1, or at least 90% (9000 bps) of orders
+  # cancelled within the caller's short cancellation window.
+  illustrative_obscuring_order_pattern:
+    any:
+      - ge: [orders.order_to_trade_ratio, 50]
+      - ge: [orders.cancelled_within_window_bps, 9000]
+  # Art 91(3)(b)(iii): resting orders at or above 50% (5000 bps) of the visible depth on one side
+  # of the order book.
+  illustrative_one_sided_depth_share:
+    ge: [orders.share_of_visible_depth_bps, 5000]
 
 facts:
   # --- scope -----------------------------------------------------------------------------------
@@ -102,3 +130,18 @@ facts:
   conduct.previously_took_position: {type: bool, doc: "Had previously taken positions on that crypto-asset (Art 91(3)(c))"}
   conduct.profited_from_opinion: {type: bool, doc: "Profited subsequently from the impact of the opinion on the price (Art 91(3)(c))"}
   conduct.conflict_disclosed_simultaneously: {type: bool, doc: "Simultaneously disclosed that conflict of interest to the public in a proper and effective way (Art 91(3)(c))"}
+
+  # --- Art 91(3)(a) dominant position --------------------------------------------------------------
+  position.dominant_over_supply_or_demand: {type: bool, doc: "The action secures, or forms part of securing, a dominant position over the supply of, or demand for, the crypto-asset (Art 91(3)(a)). Reviewer judgement."}
+  position.share_of_available_supply_bps: {type: int, doc: "Share of the crypto-asset's available supply that the person (with persons acting in concert) would hold or control after the action, in basis points (25% = 2500). Compared with the illustrative, configurable threshold `illustrative_dominant_supply_share` in pack.yaml (Art 91(3)(a))"}
+  position.fixes_prices_or_unfair_conditions: {type: bool, doc: "The position has, or is likely to have, the effect of fixing, directly or indirectly, purchase or sale prices, or creates, or is likely to create, other unfair trading conditions (Art 91(3)(a)). Reviewer judgement."}
+
+  # --- Art 91(3)(b) placing, cancelling or modifying orders ----------------------------------------
+  orders.placed_on_trading_platform: {type: bool, doc: "The action places orders to a trading platform for crypto-assets, or cancels or modifies them, by any available means of trading (manual, API, algorithmic or agent-generated) (Art 91(3)(b))"}
+  orders.disrupts_or_delays_platform: {type: bool, doc: "The orders disrupt or delay the functioning of the trading platform, or are part of activities likely to have that effect (Art 91(3)(b)(i)). Reviewer judgement."}
+  orders.peak_messages_per_second: {type: int, doc: "Peak number of order messages (new orders, modifications and cancellations) per second that the strategy sends, or is expected to send, to the platform. Compared with the illustrative, configurable threshold `illustrative_disruptive_message_rate` in pack.yaml (Art 91(3)(b)(i))"}
+  orders.obscures_genuine_orders: {type: bool, doc: "The orders make it more difficult for other persons to identify genuine orders on the platform, or are part of activities likely to have that effect, including orders that destabilise its normal functioning (Art 91(3)(b)(ii)). Reviewer judgement."}
+  orders.order_to_trade_ratio: {type: int, doc: "Order-to-trade ratio of the strategy on the platform over the firm's measurement window: order messages (new, modified, cancelled) per executed trade, rounded down to a whole number. Compared with the illustrative, configurable threshold `illustrative_obscuring_order_pattern` in pack.yaml (Art 91(3)(b)(ii))"}
+  orders.cancelled_within_window_bps: {type: int, doc: "Share of the strategy's orders cancelled within the firm's short cancellation window after placement (the window is the caller's choice, for example one second), in basis points (90% = 9000). Compared with the illustrative, configurable threshold `illustrative_obscuring_order_pattern` in pack.yaml (Art 91(3)(b)(ii))"}
+  orders.creates_false_signal_or_trend: {type: bool, doc: "The orders create a false or misleading signal about the supply of, demand for, or price of the crypto-asset, in particular by entering orders to initiate or exacerbate a trend, or are part of activities likely to have that effect (Art 91(3)(b)(iii)). Reviewer judgement."}
+  orders.share_of_visible_depth_bps: {type: int, doc: "The person's resting orders as a share of the visible order-book depth on the same side of the book, in basis points (50% = 5000). Compared with the illustrative, configurable threshold `illustrative_one_sided_depth_share` in pack.yaml (Art 91(3)(b)(iii))"}

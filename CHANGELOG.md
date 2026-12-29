@@ -73,6 +73,14 @@ First public version.
   mode 0600 and never overwrites an existing key. `Decision.sign()` and
   `carveout.provenance.{sign_record,verify_signature,generate_signing_key}` are the Python
   equivalents (#43).
+- `eu-mica-market-abuse`: draft rules for MiCA Art 91(3)(a) (dominant position over supply or
+  demand) and Art 91(3)(b)(i)-(iii) (orders that disrupt the trading platform, obscure genuine
+  orders, or create a false or misleading signal), with 19 golden scenarios. New facts include
+  share of available supply, peak message rate, order-to-trade ratio, cancellations within a
+  window and one-sided order-book depth share. Their thresholds are named conditions
+  (`illustrative_*`) in `pack.yaml`: illustrative and configurable, not from MiCA and not legal
+  guidance; each is combined with a reviewer-judgement fact so a value below the threshold
+  escalates rather than passes (#81).
 
 ### Changed
 
