@@ -236,7 +236,7 @@ def parse_facts(body: dict[str, Any]) -> dict[str, Any]:
             raise ApiError("facts are too large", 413)
         try:
             data = load_facts_yaml(text)
-        except yaml.YAMLError as e:
+        except (yaml.YAMLError, ValueError) as e:
             raise ApiError(f"facts are not valid YAML or JSON: {e}") from None
     else:
         data = body.get("facts", {})
