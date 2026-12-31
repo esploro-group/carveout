@@ -17,6 +17,7 @@ offline Ed25519 signing of decision records; ``carveout keygen`` makes a keypair
 from __future__ import annotations
 
 import json
+import os
 import sys
 import textwrap
 from pathlib import Path
@@ -305,6 +306,24 @@ def check_cmd(
     SIGFILE (stdout is still exactly one JSON document: the record, unchanged)."""
     if sign is not None and sign_out is None:
         raise _fail("error: --sign needs --sign-out FILE", 2, as_json, "usage")
+    if sign_out is not None and sign is None:
+        raise _fail("error: --sign-out needs --sign KEYFILE", 2, as_json, "usage")
+    if sign_out is not None:
+        out = os.path.normcase(sign_out.resolve())
+        if os.path.normcase(sign.resolve()) == out:
+            raise _fail(
+                f"error: --sign-out would overwrite an input file: {sign_out}",
+                2,
+                as_json,
+                "usage",
+            )
+        if str(facts) != "-" and os.path.normcase(facts.resolve()) == out:
+            raise _fail(
+                f"error: --sign-out would overwrite an input file: {sign_out}",
+                2,
+                as_json,
+                "usage",
+            )
     p = _load(pack, corpus, as_json)
     raw = _read_facts(facts, as_json)
     overlay = _load_approvals(approvals, as_json)

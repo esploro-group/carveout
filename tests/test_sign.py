@@ -374,6 +374,77 @@ def test_cli_check_sign_needs_sign_out():
     assert "--sign-out" in r.output
 
 
+def test_cli_check_sign_out_needs_sign(tmp_path):
+    out = tmp_path / "out.sig.json"
+    r = runner.invoke(
+        app,
+        ["check", "us-rule-144", "-f", "-", "--sign-out", str(out)],
+        input=json.dumps(RULE_144_FACTS),
+    )
+    assert r.exit_code == 2, r.output
+    assert "--sign" in r.output
+    assert not out.exists()
+
+    r_json = runner.invoke(
+        app,
+        ["check", "us-rule-144", "-f", "-", "--sign-out", str(out), "--json"],
+        input=json.dumps(RULE_144_FACTS),
+    )
+    assert r_json.exit_code == 2, r_json.output
+    assert json.loads(r_json.stdout)["error"]["type"] == "usage"
+    assert not out.exists()
+
+
+def test_cli_check_sign_out_refuses_to_overwrite_signing_key(tmp_path):
+    assert runner.invoke(app, ["keygen", str(tmp_path / "k")]).exit_code == 0
+    key = tmp_path / "k.key"
+    before = key.read_text()
+    r = runner.invoke(
+        app,
+        [
+            "check",
+            "us-rule-144",
+            "-f",
+            "-",
+            "--no-require-approved",
+            "--sign",
+            str(key),
+            "--sign-out",
+            str(key),
+            "--json",
+        ],
+        input=json.dumps(RULE_144_FACTS),
+    )
+    assert r.exit_code == 2, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "usage"
+    assert key.read_text() == before
+
+
+def test_cli_check_sign_out_refuses_to_overwrite_facts_file(tmp_path):
+    assert runner.invoke(app, ["keygen", str(tmp_path / "k")]).exit_code == 0
+    facts = tmp_path / "facts.json"
+    facts.write_text(json.dumps(RULE_144_FACTS))
+    before = facts.read_text()
+    r = runner.invoke(
+        app,
+        [
+            "check",
+            "us-rule-144",
+            "-f",
+            str(facts),
+            "--no-require-approved",
+            "--sign",
+            str(tmp_path / "k.key"),
+            "--sign-out",
+            str(facts),
+            "--json",
+        ],
+    )
+    assert r.exit_code == 2, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "usage"
+    assert facts.read_text() == before
+
+
 def test_cli_check_sign_missing_key_file_errors(tmp_path):
     r = runner.invoke(
         app,
