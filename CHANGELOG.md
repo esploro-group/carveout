@@ -143,6 +143,7 @@ First public version.
 - `carveout check --sign-out` without `--sign` is a usage error (exit 2) instead of being
   silently ignored, and `--sign-out` refuses to overwrite the facts file or the signing key
   (#135).
+- `carveout check --sign-out` also refuses to overwrite the `--approvals` overlay file (#138).
 - An approval overlay with an impossible date such as `at: 2026-02-30` is refused with
   `approvals_error` instead of crashing.
 - The web UI API rejects a `require_approved` that is not `true` or `false` with a 400 error,

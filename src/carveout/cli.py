@@ -324,6 +324,13 @@ def check_cmd(
                 as_json,
                 "usage",
             )
+        if approvals is not None and os.path.normcase(approvals.resolve()) == out:
+            raise _fail(
+                f"error: --sign-out would overwrite an input file: {sign_out}",
+                2,
+                as_json,
+                "usage",
+            )
     p = _load(pack, corpus, as_json)
     raw = _read_facts(facts, as_json)
     overlay = _load_approvals(approvals, as_json)

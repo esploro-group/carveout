@@ -445,6 +445,34 @@ def test_cli_check_sign_out_refuses_to_overwrite_facts_file(tmp_path):
     assert facts.read_text() == before
 
 
+def test_cli_check_sign_out_refuses_to_overwrite_approvals_file(tmp_path):
+    from .test_approvals import _write_rule_144_overlay
+
+    assert runner.invoke(app, ["keygen", str(tmp_path / "k")]).exit_code == 0
+    approvals = _write_rule_144_overlay(tmp_path)
+    before = approvals.read_bytes()
+    r = runner.invoke(
+        app,
+        [
+            "check",
+            "us-rule-144",
+            "-f",
+            "-",
+            "--approvals",
+            str(approvals),
+            "--sign",
+            str(tmp_path / "k.key"),
+            "--sign-out",
+            str(approvals),
+            "--json",
+        ],
+        input=json.dumps(RULE_144_FACTS),
+    )
+    assert r.exit_code == 2, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "usage"
+    assert approvals.read_bytes() == before
+
+
 def test_cli_check_sign_missing_key_file_errors(tmp_path):
     r = runner.invoke(
         app,
