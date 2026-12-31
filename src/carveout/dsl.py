@@ -361,7 +361,7 @@ def load_approvals(path: str | Path) -> ApprovalOverlay:
         raise ApprovalsError(f"cannot read approval overlay {p}: {e}") from e
     try:
         data = load_facts_yaml(raw.decode("utf-8"))
-    except (UnicodeDecodeError, yaml.YAMLError, RecursionError) as e:
+    except (ValueError, yaml.YAMLError, RecursionError) as e:
         raise ApprovalsError(f"{p}: invalid approval overlay: {e}") from e
     try:
         return approvals_from_data(data, sha256=sha256_hex(raw))

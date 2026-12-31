@@ -241,6 +241,53 @@ def test_load_approvals_rejects_duplicate_keys_and_bad_files(tmp_path):
     f.write_text("- 1\n", encoding="utf-8")
     with pytest.raises(ApprovalsError, match="mapping"):
         carveout.load_approvals(f)
+    f.write_bytes(b"\xff")
+    with pytest.raises(ApprovalsError, match="invalid approval overlay"):
+        carveout.load_approvals(f)
+
+
+@pytest.fixture
+def impossible_date_overlay(tmp_path):
+    f = tmp_path / "approvals.yaml"
+    f.write_text(
+        "schema: carveout-approvals/1\n"
+        "pack: us-rule-144\n"
+        f"pack_digest: {'0' * 64}\n"
+        "approvals:\n"
+        "  - rule: dummy\n"
+        "    cited_sha256: {}\n"
+        "    by: Synthetic test\n"
+        "    at: 2026-02-30\n",
+        encoding="utf-8",
+    )
+    return f
+
+
+def test_load_approvals_rejects_impossible_date(impossible_date_overlay):
+    with pytest.raises(ApprovalsError, match="invalid approval overlay") as exc:
+        carveout.load_approvals(impossible_date_overlay)
+    assert str(impossible_date_overlay) in str(exc.value)
+
+
+@pytest.mark.parametrize("command", ["check", "certify"])
+def test_cli_approval_date_error(command, impossible_date_overlay):
+    r = runner.invoke(
+        app,
+        [
+            command,
+            str(RULE_144),
+            "-f",
+            str(RULE_144_FACTS),
+            "--json",
+            "--approvals",
+            str(impossible_date_overlay),
+        ],
+    )
+    assert r.exit_code == 1
+    err = json.loads(r.stdout)["error"]
+    assert err["type"] == "approvals_error"
+    assert "invalid approval overlay" in err["message"]
+    assert str(impossible_date_overlay) in err["message"]
 
 
 def test_cli_check_with_approvals(tmp_path):
