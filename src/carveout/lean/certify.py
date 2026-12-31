@@ -143,9 +143,22 @@ def load_expected(arg: str | dict, pack: packio.Pack | None = None) -> dict[str,
         raise ValueError(
             f"expected verdict must be one of {list(VERDICTS)}, got {exp.get('verdict')!r}"
         )
-    for f in exp.get("findings") or []:
-        if f.get("kind") not in KINDS or not isinstance(f.get("rule"), str):
+    findings = exp.get("findings", [])
+    if not isinstance(findings, list):
+        raise ValueError(f"bad expected finding {findings!r}")
+    for f in findings:
+        if (
+            not isinstance(f, dict)
+            or not isinstance(f.get("rule"), str)
+            or f.get("kind") not in KINDS
+        ):
             raise ValueError(f"bad expected finding {f!r}")
+    unapproved = exp.get("unapproved_rules", [])
+    if not isinstance(unapproved, list):
+        raise ValueError(f"expected unapproved_rules to be a list, got {unapproved!r}")
+    for rule in unapproved:
+        if not isinstance(rule, str):
+            raise ValueError(f"bad unapproved_rules entry {rule!r}")
     return exp
 
 

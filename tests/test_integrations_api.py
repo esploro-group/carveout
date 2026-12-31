@@ -141,6 +141,36 @@ def test_certify_expect_rejects_garbage_with_a_clear_message():
         load_expected("[1, 2]")
 
 
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"findings": ["r1"]},
+        {"findings": "r1"},
+        {"findings": [1]},
+        {"findings": None},
+        {"findings": [{"rule": 1, "kind": "violation"}]},
+        {"findings": [{"rule": "r1", "kind": "unknown"}]},
+        {"unapproved_rules": "x"},
+        {"unapproved_rules": [1]},
+        {"unapproved_rules": None},
+    ],
+)
+def test_certify_expect_rejects_malformed_lists(fields):
+    with pytest.raises(ValueError, match=r"bad expected finding|unapproved_rules") as exc:
+        load_expected(json.dumps({"verdict": "violation", **fields}))
+    value = next(iter(fields.values()))
+    assert repr(value[0] if isinstance(value, list) else value) in str(exc.value)
+
+
+def test_certify_expect_preserves_valid_lists():
+    expected = {
+        "verdict": "violation",
+        "findings": [{"rule": "r1", "kind": "violation"}],
+        "unapproved_rules": ["r2"],
+    }
+    assert load_expected(json.dumps(expected)) == expected
+
+
 # --- decision ids --------------------------------------------------------------------------------
 
 

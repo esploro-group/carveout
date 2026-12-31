@@ -140,6 +140,9 @@ First public version.
 
 ### Fixed
 
+- `carveout certify --expect` refuses a malformed `findings` entry (for example `["r1"]`) or a non-list
+  `unapproved_rules` with a clear error, instead of a traceback or silently accepting it (#141).
+
 - `carveout check --sign-out` without `--sign` is a usage error (exit 2) instead of being
   silently ignored, and `--sign-out` refuses to overwrite the facts file or the signing key
   (#135).
