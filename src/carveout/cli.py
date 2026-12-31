@@ -310,20 +310,19 @@ def check_cmd(
         raise _fail("error: --sign-out needs --sign KEYFILE", 2, as_json, "usage")
     if sign_out is not None:
         out = os.path.normcase(sign_out.resolve())
-        if os.path.normcase(sign.resolve()) == out:
-            raise _fail(
-                f"error: --sign-out would overwrite an input file: {sign_out}",
-                2,
-                as_json,
-                "usage",
-            )
-        if str(facts) != "-" and os.path.normcase(facts.resolve()) == out:
-            raise _fail(
-                f"error: --sign-out would overwrite an input file: {sign_out}",
-                2,
-                as_json,
-                "usage",
-            )
+        input_paths = [sign]
+        if str(facts) != "-":
+            input_paths.append(facts)
+        if approvals is not None:
+            input_paths.append(approvals)
+        for src_path in input_paths:
+            if os.path.normcase(src_path.resolve()) == out:
+                raise _fail(
+                    f"error: --sign-out would overwrite an input file: {sign_out}",
+                    2,
+                    as_json,
+                    "usage",
+                )
     p = _load(pack, corpus, as_json)
     raw = _read_facts(facts, as_json)
     overlay = _load_approvals(approvals, as_json)

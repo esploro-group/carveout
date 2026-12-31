@@ -140,6 +140,7 @@ First public version.
 
 ### Fixed
 
+- `carveout check --sign-out` also refuses to overwrite the `--approvals` overlay file (#138).
 - `carveout check --sign-out` without `--sign` is a usage error (exit 2) instead of being
   silently ignored, and `--sign-out` refuses to overwrite the facts file or the signing key
   (#135).
