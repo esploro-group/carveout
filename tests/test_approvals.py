@@ -197,14 +197,14 @@ RULE_144 = PACKS / "us-rule-144"
 RULE_144_FACTS = Path(__file__).resolve().parents[1] / "examples" / "rule-144-resale.yaml"
 
 
-def _write_rule_144_overlay(tmp_path: Path) -> Path:
+def _write_rule_144_overlay(tmp_path: Path, at: str = "2026-12-30") -> Path:
     p = load_pack(RULE_144)
     entries = [
         {
             "rule": r.id,
             "cited_sha256": {c: p.corpus_index.sha256_of(c) for c in r.all_cites()},
             "by": "Deployer compliance",
-            "at": "2026-12-30",
+            "at": at,
         }
         for r in p.rules
     ]
@@ -241,53 +241,65 @@ def test_load_approvals_rejects_duplicate_keys_and_bad_files(tmp_path):
     f.write_text("- 1\n", encoding="utf-8")
     with pytest.raises(ApprovalsError, match="mapping"):
         carveout.load_approvals(f)
-    f.write_bytes(b"\xff")
-    with pytest.raises(ApprovalsError, match="invalid approval overlay"):
+
+
+# An unquoted YAML date that does not exist (issue #133): PyYAML raises a plain ValueError while
+# parsing, before any validation, so the loader has to turn it into an ApprovalsError.
+IMPOSSIBLE_DATE_OVERLAY = (
+    "schema: carveout-approvals/1\n"
+    "pack: us-rule-144\n"
+    "pack_digest: 0000000000000000000000000000000000000000000000000000000000000000\n"
+    "approvals:\n"
+    "  - rule: us.144.d.holding_period\n"
+    "    cited_sha256: {}\n"
+    "    by: Deployer compliance\n"
+    "    at: 2026-02-30\n"
+)
+
+
+def test_load_approvals_rejects_an_impossible_date(tmp_path):
+    f = tmp_path / "ov.yaml"
+    f.write_text(IMPOSSIBLE_DATE_OVERLAY, encoding="utf-8")
+    with pytest.raises(ApprovalsError, match="day is out of range for month"):
         carveout.load_approvals(f)
 
 
-@pytest.fixture
-def impossible_date_overlay(tmp_path):
-    f = tmp_path / "approvals.yaml"
-    f.write_text(
-        "schema: carveout-approvals/1\n"
-        "pack: us-rule-144\n"
-        f"pack_digest: {'0' * 64}\n"
-        "approvals:\n"
-        "  - rule: dummy\n"
-        "    cited_sha256: {}\n"
-        "    by: Synthetic test\n"
-        "    at: 2026-02-30\n",
-        encoding="utf-8",
-    )
-    return f
-
-
-def test_load_approvals_rejects_impossible_date(impossible_date_overlay):
-    with pytest.raises(ApprovalsError, match="invalid approval overlay") as exc:
-        carveout.load_approvals(impossible_date_overlay)
-    assert str(impossible_date_overlay) in str(exc.value)
-
-
-@pytest.mark.parametrize("command", ["check", "certify"])
-def test_cli_approval_date_error(command, impossible_date_overlay):
+def test_cli_check_impossible_date_overlay_is_approvals_error(tmp_path):
+    f = tmp_path / "ov.yaml"
+    f.write_text(IMPOSSIBLE_DATE_OVERLAY, encoding="utf-8")
     r = runner.invoke(
         app,
-        [
-            command,
-            str(RULE_144),
-            "-f",
-            str(RULE_144_FACTS),
-            "--json",
-            "--approvals",
-            str(impossible_date_overlay),
-        ],
+        ["check", str(RULE_144), "-f", str(RULE_144_FACTS), "--approvals", str(f), "--json"],
     )
-    assert r.exit_code == 1
+    assert r.exit_code == 1, r.output
     err = json.loads(r.stdout)["error"]
     assert err["type"] == "approvals_error"
-    assert "invalid approval overlay" in err["message"]
-    assert str(impossible_date_overlay) in err["message"]
+    assert "day is out of range for month" in err["message"]
+    assert "Traceback" not in r.output
+
+
+def test_cli_certify_impossible_date_overlay_is_approvals_error(tmp_path):
+    f = tmp_path / "ov.yaml"
+    f.write_text(IMPOSSIBLE_DATE_OVERLAY, encoding="utf-8")
+    r = runner.invoke(
+        app,
+        ["certify", str(RULE_144), "-f", str(RULE_144_FACTS), "--approvals", str(f), "--json"],
+    )
+    assert r.exit_code == 1, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "approvals_error"
+    assert "Traceback" not in r.output
+
+
+def test_cli_check_valid_date_overlay_still_applies(tmp_path):
+    f = _write_rule_144_overlay(tmp_path, at="2026-02-28")
+    r = runner.invoke(
+        app,
+        ["check", str(RULE_144), "-f", str(RULE_144_FACTS), "--approvals", str(f), "--json"],
+    )
+    rec = json.loads(r.stdout)
+    assert r.exit_code == 3, r.output
+    assert rec["unapproved_rules"] == []
+    assert next(a["at"] for a in rec["approvals"]["in_force"]) == "2026-02-28"
 
 
 def test_cli_check_with_approvals(tmp_path):

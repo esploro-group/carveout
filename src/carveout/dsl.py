@@ -362,6 +362,8 @@ def load_approvals(path: str | Path) -> ApprovalOverlay:
     try:
         data = load_facts_yaml(raw.decode("utf-8"))
     except (ValueError, yaml.YAMLError, RecursionError) as e:
+        # ValueError covers UnicodeDecodeError and the plain ValueError PyYAML raises for an
+        # impossible date such as `at: 2026-02-30`.
         raise ApprovalsError(f"{p}: invalid approval overlay: {e}") from e
     try:
         return approvals_from_data(data, sha256=sha256_hex(raw))

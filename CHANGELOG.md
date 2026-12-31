@@ -140,12 +140,12 @@ First public version.
 
 ### Fixed
 
-- An approval overlay with an impossible date such as `at: 2026-02-30` is refused with
-  `approvals_error` instead of crashing.
 - The web UI API rejects a `require_approved` that is not `true` or `false` with a 400 error,
   instead of reading `null`, `0` or `""` as false and letting draft rules decide (#106).
 - `carveout demo --step` without `--show-facts` is a usage error (exit 2) instead of being
   silently ignored (#120).
+- An approval overlay with an impossible date such as `at: 2026-02-30` is refused with
+  `approvals_error` instead of crashing (#133).
 - A facts file or `facts_text` with an impossible date such as `2026-02-30` is reported as invalid
   facts instead of crashing (#119).
 - `carveout demo --show-facts --json` prints the step's facts as JSON instead of YAML (#105).
