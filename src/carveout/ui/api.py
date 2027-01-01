@@ -17,7 +17,7 @@ from ..dsl import load_facts_yaml, load_pack
 from ..engine import check, effective_status, evaluate_rule, normalise_facts
 from ..lint import explain_rule, lint_pack, pack_report
 from ..model import Pack, Verdict
-from ..safety import MAX_FACTS_BYTES, available_pack_ids, resolve_pack_id, scrub
+from ..safety import MAX_FACTS_BYTES, available_pack_ids, check_facts_size, resolve_pack_id, scrub
 from ..tour import STEPS
 
 CAVEAT = (
@@ -236,6 +236,8 @@ def parse_facts(body: dict[str, Any]) -> dict[str, Any]:
             raise ApiError("facts are too large", 413)
         try:
             data = load_facts_yaml(text)
+        except RecursionError:
+            raise ApiError("facts are nested too deeply") from None
         except (yaml.YAMLError, ValueError) as e:
             raise ApiError(f"facts are not valid YAML or JSON: {e}") from None
     else:
@@ -244,6 +246,10 @@ def parse_facts(body: dict[str, Any]) -> dict[str, Any]:
         return {}
     if not isinstance(data, dict):
         raise ApiError("facts must be a mapping of fact name to value")
+    try:
+        check_facts_size(data)
+    except ValueError as e:
+        raise ApiError(str(e), 413 if "too large" in str(e) else 400) from None
     return data
 
 
