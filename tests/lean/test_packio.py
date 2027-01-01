@@ -110,6 +110,18 @@ def test_duplicate_rule_ids(tmp_path):
         packio.load_pack(tmp_path)
 
 
+def test_yml_rule_and_exception_files_are_ignored(tmp_path):
+    write_pack(tmp_path, [{"id": "r", "cites": ["x"], "violated": "a"}])
+    (tmp_path / "rules" / "extra.yml").write_text(
+        yaml.safe_dump([{"id": "s", "cites": ["x"], "violated": "a"}])
+    )
+    (tmp_path / "exceptions").mkdir()
+    (tmp_path / "exceptions" / "extra.yml").write_text(yaml.safe_dump([{"id": "e", "waives": "a"}]))
+    assert [r.id for r in packio.load_pack(tmp_path).rules] == ["r"]
+    assert not any(f.suffix == ".yml" for f in packio.pack_files(tmp_path))
+    assert packio.exception_files(tmp_path) == []
+
+
 def test_lean_name_quoting():
     assert lean_name("retail") == "retail"
     assert lean_name("promo.targets_gb") == "«promo.targets_gb»"
