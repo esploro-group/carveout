@@ -347,6 +347,12 @@ def static_issues(pack: Pack) -> list[LintIssue]:
     # Fact definitions: L2 cites/handles resolve, L4 doc. A fact handles only the markers its
     # definition folds in; the other markers of a cited provision stay with the rules (L1).
     for name, spec in pack.facts.items():
+        # The top-level `evidence` key in a facts file is reserved for source references
+        # (issue #126); a fact named `evidence` or `evidence.*` would collide with it.
+        if name == "evidence" or name.startswith("evidence."):
+            out.append(
+                LintIssue("L2", f"fact {name!r} is in the reserved 'evidence' namespace", hf)
+            )
         for c in spec.cites:
             if c not in corpus:
                 out.append(LintIssue("L2", f"fact {name!r}: citation {c!r} does not resolve", hf))

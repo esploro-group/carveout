@@ -548,6 +548,8 @@ Evidence is part of the hashed content: the same facts with different evidence a
 decision, with a different `decision_id`. Facts supplied without evidence behave exactly as
 before — no `evidence` key appears in the record, and the `decision_id` is unchanged. Evidence
 travels with the top-level pack's decision; delegated packs decide the same facts without it.
+The top-level `evidence` key is reserved: a pack cannot declare a fact named `evidence` or
+`evidence.*` (lint L2).
 
 ### Signing decision records
 

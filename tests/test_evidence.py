@@ -15,6 +15,7 @@ from typer.testing import CliRunner
 
 from carveout.cli import app
 from carveout.engine import InputError, check, rule_used_facts
+from carveout.lint import static_issues
 
 from .conftest import PACKS, make_pack, provision, rule
 
@@ -163,6 +164,14 @@ def test_rule_used_facts_reads_every_condition_the_evaluator_reads():
         provisions=[provision("t:1")],
     )
     assert rule_used_facts(p.rule("r1")) == ["a", "b", "k", "n"]
+
+
+def test_evidence_fact_namespace_is_reserved():
+    """A fact named `evidence` or `evidence.*` would collide with the facts-file key (L2)."""
+    for name in ("evidence", "evidence.span"):
+        p = make_pack([rule("r1")], facts={name: {"type": "bool"}})
+        issues = [i for i in static_issues(p) if name in i.message]
+        assert any(i.code == "L2" and "reserved 'evidence' namespace" in i.message for i in issues)
 
 
 # --- the CLI: the fixture from the issue runs, and a typo fails closed ---------------------------

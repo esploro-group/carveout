@@ -97,6 +97,8 @@ title: UK cryptoasset financial promotions
 jurisdictions: [GB]
 corpus: [fca-handbook/COBS-4]                # corpus docs this pack may cite
 facts:                                       # every fact is three-valued at runtime (yes/no/unknown)
+  # The top-level `evidence` key of a facts file is reserved for source references;
+  # no fact may be named `evidence` or `evidence.*` (lint L2).
   promo.targets_gb:      {type: bool, doc: "Promotion is communicated to persons in the UK"}
   client.category:       {type: enum, values: [retail, professional, eligible_counterparty]}
   product.kind:          {type: enum, values: [qualifying_cryptoasset, security, fund, other]}
@@ -246,7 +248,7 @@ The codes emitted by `carveout lint` are:
 | Code | What it checks | Severity |
 | --- | --- | --- |
 | L1 | Every exception marker in cited provisions is handled by an exception or fact; scope markers are handled too. | Error |
-| L2 | Citations, facts, enum values, marker handles and delegated packs are valid. | Error (some cases warn) |
+| L2 | Citations, facts (including the reserved `evidence` namespace), enum values, marker handles and delegated packs are valid. | Error (some cases warn) |
 | L3 | Review hashes match the cited corpus text; stale or missing review hashes make a rule count as draft. | Error. Stale or missing review hashes do not block `engine.check`; uncited entries and corpus hashes that do not match the text do. |
 | L4 | Exceptions and scope handles have the required reasons/conditions, and review metadata is present. | Error |
 | L5 | Scenario files produce their expected verdict and finding set. | Error |
