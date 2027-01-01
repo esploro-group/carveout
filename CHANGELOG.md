@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- The web UI answers `facts_text` that holds a lone surrogate escape (such as `\\ud800`) with a
+  400 error, instead of a 500 server error (#165).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).

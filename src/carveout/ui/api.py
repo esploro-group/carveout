@@ -232,7 +232,13 @@ def parse_facts(body: dict[str, Any]) -> dict[str, Any]:
         text = body["facts_text"]
         if not isinstance(text, str):
             raise ApiError("facts_text must be a string of YAML or JSON")
-        if len(text.encode()) > MAX_FACTS_BYTES:
+        try:
+            size = len(text.encode("utf-8"))
+        except UnicodeEncodeError:
+            raise ApiError(
+                "facts_text must be valid Unicode text (it has a lone surrogate)"
+            ) from None
+        if size > MAX_FACTS_BYTES:
             raise ApiError("facts are too large", 413)
         try:
             data = load_facts_yaml(text)

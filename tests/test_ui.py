@@ -234,7 +234,6 @@ def test_check_deeply_nested_facts_are_a_400_not_a_500(client):
     deep_text = "a: " + "[" * 5000 + "]" * 5000
     r = client.post("/api/check", json={"pack": "us-rule-144", "facts_text": deep_text})
     assert r.status_code == 400 and "nested too deeply" in r.json()["error"]
-
     nested_facts = '{"pack": "us-rule-144", "facts": ' + '{"a": ' * 5000 + "1" + "}" * 5000 + "}"
     r = client.post(
         "/api/check", content=nested_facts, headers={"content-type": "application/json"}
@@ -244,6 +243,12 @@ def test_check_deeply_nested_facts_are_a_400_not_a_500(client):
     deep_body = '{"facts": ' + "[" * 100000 + "]" * 100000 + "}"
     r = client.post("/api/check", content=deep_body, headers={"content-type": "application/json"})
     assert r.status_code == 400 and "nested too deeply" in r.json()["error"]
+
+
+def test_check_lone_surrogate_facts_text_is_a_400_not_a_500(client):
+    body = '{"pack": "us-rule-144", "facts_text": "a: \\ud800"}'
+    r = client.post("/api/check", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 400 and "surrogate" in r.json()["error"]
 
 
 def test_mcp_view_is_a_real_call(client):
