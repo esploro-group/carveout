@@ -110,6 +110,16 @@ def test_duplicate_rule_ids(tmp_path):
         packio.load_pack(tmp_path)
 
 
+def test_pack_files_ignore_yml_rules(tmp_path):
+    pack = write_pack(tmp_path, [{"id": "r", "cites": ["x"], "violated": "a"}])
+    (pack / "rules" / "extra.yml").write_text(
+        yaml.safe_dump([{"id": "s", "cites": ["x"], "violated": "a"}])
+    )
+    loaded = packio.load_pack(pack)
+    assert [rule.id for rule in loaded.rules] == ["r"]
+    assert all(path.suffix != ".yml" for path in packio.pack_files(pack))
+
+
 def test_lean_name_quoting():
     assert lean_name("retail") == "retail"
     assert lean_name("promo.targets_gb") == "«promo.targets_gb»"

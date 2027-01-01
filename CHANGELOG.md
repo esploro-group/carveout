@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- The Lean exporter reads only `rules/*.yaml` and `exceptions/*.yaml`, like the engine, instead of
+  also reading `*.yml` files that `carveout check` ignores (#173).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).

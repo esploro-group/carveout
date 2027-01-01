@@ -141,14 +141,14 @@ def pack_files(pack_dir: Path) -> list[Path]:
     files = [pack_dir / "pack.yaml"]
     rules_dir = pack_dir / "rules"
     if rules_dir.is_dir():
-        files += sorted(list(rules_dir.glob("*.yaml")) + list(rules_dir.glob("*.yml")))
+        files += sorted(rules_dir.glob("*.yaml"))
     return files
 
 
 def exception_files(pack_dir: Path) -> list[Path]:
     """Shared exception definitions, exceptions/*.yaml, sorted."""
     d = Path(pack_dir) / "exceptions"
-    return sorted(list(d.glob("*.yaml")) + list(d.glob("*.yml"))) if d.is_dir() else []
+    return sorted(d.glob("*.yaml")) if d.is_dir() else []
 
 
 def pack_digest(pack_dir: Path) -> str:
