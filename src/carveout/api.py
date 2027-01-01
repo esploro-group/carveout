@@ -181,12 +181,14 @@ def certify(
     expect: str | Mapping[str, Any] | None = None,
     project: Path | None = None,
     approvals: ApprovalOverlay | None = None,
+    evidence: Mapping[str, Any] | None = None,
 ) -> Certificate:
     """Have the Lean 4 kernel check a decision: export ``pack`` to Lean (cached by pack digest),
     and prove that its semantics give ``expect`` on ``facts``. ``expect`` defaults to the engine's
     own decision (verdict, findings and unapproved rules); a bare verdict such as ``"violation"``
     or a partial ``{"verdict": ...}`` mapping pins only what it names. ``approvals`` is a deployer
-    approval overlay, applied as in :func:`carveout.check`.
+    approval overlay, applied as in :func:`carveout.check`. ``evidence`` travels with the decision
+    (see :func:`carveout.check`) but is not exported to Lean: evidence does not change semantics.
 
     Needs Lean 4 (``lake`` on PATH or in ``~/.elan/bin``); raises :class:`RuntimeError` or
     :class:`FileNotFoundError` if it is missing or the build fails, :class:`carveout.InputError`
@@ -198,7 +200,7 @@ def certify(
     if p.path is None:
         raise ValueError("certify needs a pack loaded from a directory (carveout.load_pack)")
     raw = dict(facts or {})
-    d = check(p, raw, require_approved=require_approved, approvals=approvals)
+    d = check(p, raw, require_approved=require_approved, approvals=approvals, evidence=evidence)
     exp: Any = (
         dict(expect)
         if isinstance(expect, Mapping)

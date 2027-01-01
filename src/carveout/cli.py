@@ -264,6 +264,19 @@ def _read_facts(path: Path, as_json: bool = False) -> dict[str, Any]:
     return data
 
 
+def _pop_evidence(raw: dict[str, Any], as_json: bool) -> dict[str, Any] | None:
+    """Split the optional top-level ``evidence`` map out of a facts file."""
+    evidence = raw.pop("evidence", None)
+    if evidence is not None and not isinstance(evidence, dict):
+        raise _fail(
+            "error: the top-level 'evidence' key in a facts file must be a mapping of fact name "
+            "to a list of source entries",
+            as_json,
+            "invalid_facts",
+        )
+    return evidence
+
+
 @app.command("check")
 def check_cmd(
     pack: PackArg,
@@ -333,6 +346,7 @@ def check_cmd(
             )
     p = _load(pack, corpus, as_json)
     raw = _read_facts(facts, as_json)
+    evidence = _pop_evidence(raw, as_json)
     overlay = _load_approvals(approvals, as_json)
     try:
         d = check(
@@ -341,6 +355,7 @@ def check_cmd(
             require_approved=require_approved,
             expect_digest=pack_digest,
             approvals=overlay,
+            evidence=evidence,
         )
     except PackError as e:
         raise _fail(f"error: {e}", as_json=as_json, kind="pack_digest_mismatch") from e
@@ -828,9 +843,10 @@ def certify_cmd(
 
     p = _load(pack, None, as_json)
     raw = _read_facts(facts, as_json)
+    evidence = _pop_evidence(raw, as_json)
     overlay = _load_approvals(approvals, as_json)
     try:
-        d = check(p, raw, require_approved=require_approved, approvals=overlay)
+        d = check(p, raw, require_approved=require_approved, approvals=overlay, evidence=evidence)
     except ApprovalsError as e:
         raise _fail(f"error: {e}", as_json=as_json, kind="approvals_error") from e
     except PackInvalid as e:

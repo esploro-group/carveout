@@ -10,6 +10,14 @@ First public version.
 
 ### Added
 
+- Evidence for facts ([#126](https://github.com/esploro-group/carveout/issues/126)): an optional
+  top-level `evidence` key in a facts file (also `check(..., evidence=...)`) maps a fact name to
+  where it was read from (`system`, `ref`, optional `span` `{start, end}` and optional `sha256`;
+  unknown entry keys are errors, so typos cannot pass silently). The evidence is copied into the
+  decision record next to each finding whose rule read the fact, and is part of the hashed
+  content: the same facts with different evidence give different `decision_id`s. Records made
+  without evidence are byte-for-byte unchanged. Documented in `docs/integrations.md`
+  ("Evidence for facts"); `carveout guide --json` names the field.
 - Deployer approval overlay ([#79](https://github.com/esploro-group/carveout/issues/79)):
   `carveout check --approvals FILE` (also `certify`, and `check(..., approvals=...)` with
   `carveout.load_approvals`) approves rules for a deployment without editing the pack. The overlay

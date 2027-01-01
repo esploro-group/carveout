@@ -60,7 +60,13 @@ GUIDE: dict[str, Any] = {
         "enum string, or an integer (money in integer minor units). Undeclared names and "
         "ill-typed values are rejected (exit 1). Each pack declares its facts in "
         "packs/<id>/pack.yaml; packs/<id>/scenarios/*.yaml are worked examples. A "
-        f"`carveout facts <pack>` template command is coming: {REPO}/issues/1."
+        f"`carveout facts <pack>` template command is coming: {REPO}/issues/1. An optional "
+        "top-level `evidence` key maps a fact name to where it was read from "
+        '(`evidence: {comm.subject_matter: [{system: voicegate, ref: "call-42", span: {start: '
+        "12.3, end: 18.9}}]}`; span and sha256 optional, unknown entry keys are errors). It is "
+        "copied into the record and onto each finding that used the fact, and is part of the "
+        "hashed content: the same facts with different evidence give different decision ids. "
+        "Absent evidence changes nothing."
     ),
     "commands": [
         {
@@ -205,7 +211,7 @@ GUIDE: dict[str, Any] = {
             "sub_decisions": {},
             "decision_id": "8916cd8c...",
             "...": "also rule_ids_evaluated, inputs, scope_unknown_facts, engine_version, "
-            "decided_at",
+            "decided_at, and evidence (facts' source references, when supplied)",
         },
         "read_it": "Proceed only if verdict == 'compliant'. On escalate, collect "
         "findings[].unknown_facts and marked_exceptions and ask a human.",
