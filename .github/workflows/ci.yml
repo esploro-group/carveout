@@ -18,8 +18,8 @@ jobs:
     env:
       UV_PYTHON: ${{ matrix.python }}   # pins the interpreter for every uv command in this job
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -61,7 +61,7 @@ jobs:
     name: Agent plugin manifests and skills
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Manifests parse, .mcp.json runs carveout mcp, every skill has name and description
         run: python3 scripts/check_plugin.py
 
@@ -105,14 +105,14 @@ jobs:
       # must match vendor/lexcore/lean-toolchain (the vendored lexcore Lean core)
       LEAN_TOOLCHAIN: leanprover/lean4:v4.37.1
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: "3.13"
           enable-cache: true
       - name: Toolchain file matches the pin
         run: test "$(cat vendor/lexcore/lean-toolchain)" = "$LEAN_TOOLCHAIN"
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.elan
           key: elan-${{ env.ELAN_VERSION }}-${{ env.LEAN_TOOLCHAIN }}
@@ -140,8 +140,8 @@ jobs:
       run:
         working-directory: ui
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26   # the version the committed build was made with
           cache: npm

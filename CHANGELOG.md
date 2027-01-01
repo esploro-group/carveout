@@ -149,6 +149,9 @@ First public version.
 
 ### Fixed
 
+- CI action references are pinned to commit SHAs, Dependabot tracks GitHub Actions and Python
+  dependencies, and a weekly OpenSSF Scorecard workflow audits the repository (#41).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).
