@@ -53,14 +53,42 @@ class _NoDuplicateKeyLoader(yaml.SafeLoader):
 def _construct_no_dup_mapping(
     loader: yaml.SafeLoader, node: yaml.MappingNode, deep: bool = False
 ) -> dict[Any, Any]:
-    loader.flatten_mapping(node)
+    # Resolve sources as mappings before merging, so duplicates within an anchor are
+    # checked too. Flattening first loses the distinction between explicit and merged keys.
+    merged: dict[Any, Any] = {}
     mapping: dict[Any, Any] = {}
     for key_node, value_node in node.value:
+        if key_node.tag == "tag:yaml.org,2002:merge":
+            sources = (
+                value_node.value if isinstance(value_node, yaml.SequenceNode) else [value_node]
+            )
+            # YAML gives earlier mappings in a merge sequence precedence over later ones.
+            for source in reversed(sources):
+                if isinstance(source, yaml.MappingNode):
+                    inherited = loader.construct_object(source, deep=deep)
+                    if isinstance(inherited, dict):
+                        merged.update(inherited)
+                        continue
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    "expected a mapping for merging",
+                    source.start_mark,
+                )
+            continue
+        # Match SafeLoader's handling of the YAML value key (=).
+        if key_node.tag == "tag:yaml.org,2002:value":
+            key_node.tag = "tag:yaml.org,2002:str"
         key = loader.construct_object(key_node, deep=deep)
         try:
             duplicate = key in mapping
-        except TypeError:
-            duplicate = False
+        except TypeError as e:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                "found unhashable key",
+                key_node.start_mark,
+            ) from e
         if duplicate:
             raise yaml.constructor.ConstructorError(
                 "while constructing a mapping",
@@ -69,7 +97,8 @@ def _construct_no_dup_mapping(
                 key_node.start_mark,
             )
         mapping[key] = loader.construct_object(value_node, deep=deep)
-    return mapping
+    merged.update(mapping)
+    return merged
 
 
 _NoDuplicateKeyLoader.add_constructor(
