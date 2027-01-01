@@ -494,6 +494,30 @@ def test_cli_check_sign_missing_key_file_errors(tmp_path):
     assert json.loads(r.stdout)["error"]["type"] == "sign_error"
 
 
+def test_cli_check_sign_non_utf8_key_errors_as_json(tmp_path):
+    key = tmp_path / "bad.key"
+    key.write_bytes(b"\xff\xfe" * 16)
+    r = runner.invoke(
+        app,
+        [
+            "check",
+            "us-rule-144",
+            "-f",
+            "-",
+            "--no-require-approved",
+            "--sign",
+            str(key),
+            "--sign-out",
+            str(tmp_path / "out.sig.json"),
+            "--json",
+        ],
+        input=json.dumps(RULE_144_FACTS),
+    )
+    assert r.exit_code == 1, r.output
+    assert json.loads(r.stdout)["error"]["type"] == "sign_error"
+    assert "Traceback" not in r.output
+
+
 def test_cli_verify_rejects_non_object_record(tmp_path):
     record_path = tmp_path / "r.json"
     record_path.write_text("[1, 2, 3]")
