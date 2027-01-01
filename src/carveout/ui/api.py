@@ -86,9 +86,10 @@ def provision(pack: Pack, pid: str) -> dict[str, Any]:
     }
 
 
-def _summary(p: Pack) -> dict[str, Any]:
+def _summary(p: Pack, pack_id: str) -> dict[str, Any]:
     return {
-        "id": p.pack,
+        "id": pack_id,
+        "pack": p.pack,
         "title": p.title,
         "version": p.version,
         "jurisdictions": p.jurisdictions,
@@ -113,7 +114,7 @@ def meta() -> dict[str, Any]:
     packs = []
     for pid in available_pack_ids():
         try:
-            packs.append(_summary(get_pack(pid)))
+            packs.append(_summary(get_pack(pid), pid))
         except Exception as e:  # a broken pack must not take the UI down
             packs.append({"id": pid, "error": str(e)})
     delegated_by: dict[str, list[str]] = {}
@@ -170,7 +171,7 @@ def pack_detail(pack_id: str) -> dict[str, Any]:
     )
     return scrub(
         {
-            **_summary(p),
+            **_summary(p, pack_id),
             "delegated_by": delegated_by,
             "description": (p.description or "").strip() or None,
             "facts": {k: v.model_dump(exclude_none=True) for k, v in sorted(p.facts.items())},

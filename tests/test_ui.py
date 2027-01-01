@@ -1,6 +1,7 @@
 """The web UI's JSON API (carveout ui), through starlette's TestClient."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,22 @@ def client():
 
 def no_paths(resp) -> None:
     assert ROOT not in resp.text and HOME not in resp.text
+
+
+def test_meta_lists_folder_id(client, tmp_path, monkeypatch):
+    packs = tmp_path / "packs"
+    shutil.copytree(Path(ROOT) / "packs" / "us-rule-144", packs / "my-fork")
+    corpus = Path("vendor/lexcore/corpus")
+    shutil.copytree(Path(ROOT) / corpus, tmp_path / corpus)
+    monkeypatch.setenv("CARVEOUT_PACKS_PATH", str(packs))
+    monkeypatch.setattr(api, "_packs", {})
+
+    listing = client.get("/api/meta").json()["packs"]
+    assert any(
+        p["id"] == "my-fork" and p.get("pack") == "us-rule-144" and "error" not in p
+        for p in listing
+    )
+    assert client.get("/api/packs/my-fork").json()["id"] == "my-fork"
 
 
 def test_meta_lists_every_pack_with_caveat(client):

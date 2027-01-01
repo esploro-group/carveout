@@ -158,7 +158,8 @@ def list_packs_tool() -> list[dict[str, Any]]:
             continue
         out.append(
             {
-                "id": p.pack,
+                "id": d.name,
+                "pack": p.pack,
                 "version": p.version,
                 "title": p.title,
                 "jurisdictions": p.jurisdictions,
