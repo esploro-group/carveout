@@ -49,6 +49,31 @@ def test_verbatim_packs_cite_only_the_verbatim_ecfr_corpus(name):
             assert prov.source == "ecfr" and prov.store_text, (r.id, c)
 
 
+def test_sec_offerings_cites_verbatim_us_code_and_ecfr():
+    p = pack("us-sec-offerings")
+    corpus = p.corpus_index
+    assert corpus.missing_docs == []
+    assert set(p.corpus) == {
+        "uscode/15-USC-77e",
+        "uscode/15-USC-77q",
+        "ecfr/17-CFR-240.17a-14",
+        "ecfr/17-CFR-275.204-5",
+    }
+    assert {prov.licence for prov in corpus.provisions.values()} == {"public-domain"}
+    cited_docs = set()
+    for r in p.rules:
+        for c in r.all_cites():
+            prov = corpus.get(c)
+            assert prov is not None, (r.id, c)
+            doc = corpus.doc_of(c)
+            assert doc in p.corpus, (r.id, c, doc)
+            assert prov.source == doc.split("/", 1)[0] and prov.store_text, (r.id, c)
+            assert prov.text.strip(), (r.id, c)
+            assert corpus.computed_sha256(c) == prov.sha256, (r.id, c)
+            cited_docs.add(doc)
+    assert cited_docs == set(p.corpus)
+
+
 @pytest.mark.parametrize("name", VERBATIM)
 def test_rules_cite_provisions_with_text(name):
     """Parent provisions that store only an empty lead-in are never cited: cite the most
