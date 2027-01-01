@@ -17,7 +17,8 @@ First public version.
   decision record next to each finding whose rule read the fact, and is part of the hashed
   content: the same facts with different evidence give different `decision_id`s. Records made
   without evidence are byte-for-byte unchanged. Documented in `docs/integrations.md`
-  ("Evidence for facts"); `carveout guide --json` names the field.
+  ("Evidence for facts"); `carveout guide --json` names the field. The top-level `evidence`
+  key is reserved: lint L2 refuses a fact named `evidence` or `evidence.*`.
 - Deployer approval overlay ([#79](https://github.com/esploro-group/carveout/issues/79)):
   `carveout check --approvals FILE` (also `certify`, and `check(..., approvals=...)` with
   `carveout.load_approvals`) approves rules for a deployment without editing the pack. The overlay
