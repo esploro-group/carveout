@@ -335,3 +335,16 @@ def test_l6_two_valued_tautology_warns():
 
 def test_l6_quiet_for_ordinary_conditions():
     assert static_issues(make_pack([rule(violated={"all": ["b", "c"]})])) == []
+
+
+@pytest.mark.parametrize(
+    ("violated", "message"),
+    [
+        ({"all": ["b", "n"]}, "only bool facts can be used bare"),
+        ({"any": [{"ge": ["k", 3]}, "b"]}, "ge needs an int fact"),
+    ],
+)
+def test_l6_skips_ill_typed_conditions(violated, message):
+    issues = static_issues(make_pack([rule(violated=violated)]))
+    assert any(i.code == "L2" and i.blocking and message in i.message for i in issues)
+    assert all(i.code != "L6" for i in issues)

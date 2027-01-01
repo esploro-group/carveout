@@ -148,6 +148,8 @@ First public version.
 
 ### Fixed
 
+- `carveout lint` reports an L2 error, instead of crashing with a `TypeError`, when a compound
+  condition uses an int or enum fact bare or compares an enum fact numerically (#158).
 - `carveout scenarios` and `carveout.scenario_records` list facts declared by delegated packs in
   `facts` and `unknown_facts`, instead of leaving them out (#152).
 - `carveout guide` lists the `approvals_error` and `pack_digest_mismatch` JSON error
