@@ -148,6 +148,7 @@ First public version.
 
 ### Fixed
 
+- `carveout report` no longer says "failing: 1" when a pack's blocking lint errors stop every scenario from running; it says the scenarios were not run (#155).
 - `carveout scenarios` and `carveout.scenario_records` list facts declared by delegated packs in
   `facts` and `unknown_facts`, instead of leaving them out (#152).
 - `carveout guide` lists the `approvals_error` and `pack_digest_mismatch` JSON error

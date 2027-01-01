@@ -711,6 +711,7 @@ def pack_report(pack: Pack, run_scenarios: bool = True) -> dict[str, Any]:
                 }
             )
     scen = [i for i in issues if i.code == "L5"]
+    scenarios_run = run_scenarios and not blocking_issues(pack)
     return {
         "pack": pack.pack,
         "version": pack.version,
@@ -749,7 +750,11 @@ def pack_report(pack: Pack, run_scenarios: bool = True) -> dict[str, Any]:
         },
         "markers": markers,
         "unhandled_markers": [m for m in markers if m["handled_by"] is None],
-        "scenarios": {"total": len(pack.scenarios), "failing": len(scen)}
+        "scenarios": {
+            "total": len(pack.scenarios),
+            "failing": len(scen) if scenarios_run else 0,
+            "run": scenarios_run,
+        }
         if run_scenarios
         else None,
         "lint": [i.to_dict() for i in issues],

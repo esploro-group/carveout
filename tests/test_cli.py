@@ -229,6 +229,36 @@ def test_report():
     assert rep["scenarios"] is None and rep["unhandled_markers"] == []
 
 
+def test_report_scenarios_not_run_when_blocking_lint_errors(tmp_path):
+    pk = tmp_path / "bad"
+    (pk / "rules").mkdir(parents=True)
+    (pk / "scenarios").mkdir(parents=True)
+    (pk / "pack.yaml").write_text(
+        yaml.safe_dump(
+            {"pack": "bad", "version": "0", "title": "t", "facts": {"a": {"type": "bool"}}}
+        )
+    )
+    (pk / "rules" / "r.yaml").write_text(
+        yaml.safe_dump(
+            [{"id": "r1", "title": "t", "cites": ["x:1"], "applies": "a", "violated": "a"}]
+        )
+    )
+    for idx in (1, 2):
+        scen = {"name": f"s{idx}", "facts": {"a": True}, "expect": {"verdict": "violation"}}
+        (pk / "scenarios" / f"s{idx}.yaml").write_text(yaml.safe_dump(scen))
+
+    rep_json = json.loads(runner.invoke(app, ["report", str(pk), "--json"]).output)
+    assert rep_json["scenarios"] == {"total": 2, "failing": 0, "run": False}
+
+    rep_text = runner.invoke(app, ["report", str(pk)])
+    assert "not run" in rep_text.output
+    assert "failing: 1" not in rep_text.output
+
+    clean = json.loads(runner.invoke(app, ["report", UK, "--json"]).output)
+    assert clean["scenarios"]["run"] is True
+    assert clean["scenarios"]["failing"] == 0
+
+
 def test_report_summary():
     args = ["report", str(PACKS / "eu-mica-crypto")]
     full = runner.invoke(app, args)
