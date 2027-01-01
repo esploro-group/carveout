@@ -497,7 +497,8 @@ def kleene_gap(pack: Pack, cond: Condition) -> Any:
     from .engine import eval_condition
     from .model import Tri
 
-    if cond.packs() or not cond.facts():
+    # L2 reports ill-typed conditions; L6 must not evaluate them.
+    if cond.packs() or not cond.facts() or condition_problems(pack, cond):
         return None
     doms = _domains(pack, cond)
     if doms is None:
