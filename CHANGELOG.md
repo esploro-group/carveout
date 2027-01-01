@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- `carveout explain` and the MCP `explain_rule` tool suggest close rule ids and point to
+  `carveout report` when a requested rule is not in the pack (#3).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).

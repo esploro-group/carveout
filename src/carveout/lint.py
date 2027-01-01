@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from difflib import get_close_matches
 from typing import Any
 
 from .corpus import split_marker_ref
@@ -766,7 +767,15 @@ def explain_rule(pack: Pack, rule_id: str) -> dict[str, Any]:
     """Everything needed to read a rule against its sources."""
     from .engine import effective_status
 
-    rule = pack.rule(rule_id)
+    try:
+        rule = pack.rule(rule_id)
+    except KeyError:
+        matches = get_close_matches(rule_id, [r.id for r in pack.rules], n=3, cutoff=0.5)
+        hint = f" Did you mean: {', '.join(repr(match) for match in matches)}?" if matches else ""
+        raise KeyError(
+            f"rule {rule_id!r} not in pack {pack.pack!r}.{hint} "
+            f"See `carveout report {pack.pack}` for the full list."
+        ) from None
     corpus = pack.corpus_index
 
     def cite_info(c: str) -> dict[str, Any]:

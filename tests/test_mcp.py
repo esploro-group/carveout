@@ -312,6 +312,13 @@ def test_check_action_suggests_declared_name():
     _assert_no_server_paths(msg)
 
 
+def test_explain_rule_suggests_close_ids():
+    msg = call_error("explain_rule", {"pack": "us-rule-144", "rule_id": "us.144.d.holding_perod"})
+    assert "us.144.d.holding_period" in msg
+    assert "carveout report us-rule-144" in msg
+    _assert_no_server_paths(msg)
+
+
 @pytest.mark.parametrize("bad_value", [0, 1, "no", "off", "0", "false", "true"])
 def test_check_action_requires_strict_boolean_require_approved(bad_value):
     msg = call_error(

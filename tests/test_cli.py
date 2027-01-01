@@ -416,6 +416,13 @@ def test_check_misspelled_fact_still_fails(tmp_path):
     assert "did you mean 'seller.affiliate'?" in r.output
 
 
+def test_explain_misspelled_rule_suggests_close_ids():
+    r = runner.invoke(app, ["explain", "us-rule-144", "us.144.d.holding_perod"])
+    assert r.exit_code == 1
+    assert "us.144.d.holding_period" in r.output
+    assert "carveout report us-rule-144" in r.output
+
+
 def test_check_non_utf8_facts_is_invalid_facts(tmp_path):
     facts = tmp_path / "facts.yaml"
     facts.write_bytes(b"\xff\xfe not utf-8")
