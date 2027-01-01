@@ -149,6 +149,8 @@ First public version.
 
 ### Fixed
 
+- MCP `list_packs` and the web UI list each pack under its folder id, the id `check_action` and the UI use to look it up, instead of the pack's header id (#145).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).

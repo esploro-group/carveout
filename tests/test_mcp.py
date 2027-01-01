@@ -239,6 +239,23 @@ def test_mcp_cache_reuses_loaded_pack(monkeypatch):
     assert calls == []
 
 
+def test_mcp_lists_folder_id(tmp_path, monkeypatch):
+    src_pack = Path(__file__).resolve().parents[1] / "packs" / "us-rule-144"
+    dst_packs = tmp_path / "packs"
+    dst_pack = dst_packs / "my-fork"
+    shutil.copytree(src_pack, dst_pack)
+    corpus_src = Path(__file__).resolve().parents[1] / "vendor" / "lexcore" / "corpus"
+    shutil.copytree(corpus_src, tmp_path / "vendor" / "lexcore" / "corpus")
+    monkeypatch.setenv("CARVEOUT_PACKS_PATH", str(dst_packs))
+    monkeypatch.setattr(mcp_server, "_PACK_CACHE", {})
+
+    assert any(
+        p["id"] == "my-fork" and p.get("pack") == "us-rule-144" for p in call("list_packs", {})
+    )
+    result = call("check_action", {"pack": "my-fork", "facts": {"seller.affiliate": False}})
+    assert result["verdict"] == "escalate"
+
+
 def test_mcp_cache_invalidates_when_pack_files_change(tmp_path, monkeypatch):
     src_pack = Path(__file__).resolve().parents[1] / "packs" / "us-rule-144"
     dst_packs = tmp_path / "packs"
