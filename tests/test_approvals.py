@@ -231,6 +231,19 @@ def test_load_approvals_hashes_the_file_bytes(tmp_path):
     assert ov.sha256 == hashlib.sha256(f.read_bytes()).hexdigest()
 
 
+def test_load_approvals_yaml_merge_override(tmp_path):
+    f = _write_rule_144_overlay(tmp_path)
+    expected = carveout.load_approvals(f)
+    text = f.read_text(encoding="utf-8").replace(
+        "- rule:", "- <<: {by: Earlier reviewer}\n  rule:", 1
+    )
+    f.write_text(text, encoding="utf-8")
+    actual = carveout.load_approvals(f)
+    assert actual.model_dump() == expected.model_dump()
+    assert actual.sha256 == hashlib.sha256(f.read_bytes()).hexdigest()
+    assert actual.sha256 != expected.sha256
+
+
 def test_load_approvals_rejects_duplicate_keys_and_bad_files(tmp_path):
     f = tmp_path / "a.yaml"
     f.write_text("schema: carveout-approvals/1\npack: x\npack: y\n", encoding="utf-8")

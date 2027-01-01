@@ -8,6 +8,7 @@ import yaml
 from typer.testing import CliRunner
 
 from carveout.cli import app
+from carveout.dsl import load_facts_yaml
 
 from .conftest import PACKS
 
@@ -101,6 +102,83 @@ def test_check_duplicate_fact_paths(tmp_path):
     error = json.loads(r.stdout)["error"]
     assert error["type"] == "invalid_facts"
     assert "fact 'seller.affiliate' is given more than once" in error["message"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "<<: &base {sale.relies_on_rule_144: true, seller.affiliate: true, "
+        "securities.restricted: true}\nsecurities.restricted: false\n",
+        "<<: [{sale.relies_on_rule_144: true, seller.affiliate: true}, "
+        "{sale.relies_on_rule_144: false, securities.restricted: false}]\n",
+    ],
+)
+def test_check_yaml_merge_precedence(tmp_path, source):
+    merged = tmp_path / "merged.yaml"
+    merged.write_text(source)
+    flat = write(
+        tmp_path,
+        {"sale.relies_on_rule_144": True, "seller.affiliate": True, "securities.restricted": False},
+    )
+    expected = runner.invoke(app, ["check", "us-rule-144", "-f", flat, "--json"])
+    actual = runner.invoke(app, ["check", "us-rule-144", "-f", str(merged), "--json"])
+    assert actual.exit_code == expected.exit_code == 4, actual.output
+    for field in ("inputs", "verdict", "findings", "unapproved_rules"):
+        assert json.loads(actual.stdout)[field] == json.loads(expected.stdout)[field]
+
+
+def test_yaml_merge_matches_safe_load_for_explicit_override():
+    source = "<<: &base {alpha: 1, beta: 2}\nalpha: 3\n"
+    assert load_facts_yaml(source) == yaml.safe_load(source) == {"alpha": 3, "beta": 2}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "<<: {a: 1}\na: 2\na: 3\n",
+        "<<: {a: 1, a: 2}\n",
+        "<<: [{a: 1}, {b: 2, b: 3}]\n",
+        "nested: {<<: {x: 1, x: 2}, y: 3}\n",
+        "outer: {<<: {<<: {a: 1, a: 2}, b: 1}, c: 2}\n",
+        '"<<": 1\n"<<": 2\n',
+        "=: 1\n'=': 2\n",
+        '{"a": 1, "a": 2}',
+    ],
+)
+def test_yaml_merge_does_not_hide_duplicate_explicit_keys(source):
+    with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key"):
+        load_facts_yaml(source)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            "source: &base {<<: {x: 1}, x: 2}\nfirst: {<<: *base}\nsecond: {<<: *base, x: 3}\n",
+            {"source": {"x": 2}, "first": {"x": 2}, "second": {"x": 3}},
+        ),
+        (
+            "first: {<<: &base {<<: {x: 1}, x: 2}}\nsecond: *base\n",
+            {"first": {"x": 2}, "second": {"x": 2}},
+        ),
+        (
+            "nested: {<<: [{x: 1, y: 2}, {x: 3, z: 4}], x: 5}\n",
+            {"nested": {"x": 5, "y": 2, "z": 4}},
+        ),
+        ("<<: [{x: 1}, {x: 2}]\n", {"x": 1}),
+        ("x: 5\n<<: {x: 1, y: 2}\n", {"x": 5, "y": 2}),
+        ('"<<": 1\nnormal: 2\n', {"<<": 1, "normal": 2}),
+        ("=: 1\nnormal: 2\n", {"=": 1, "normal": 2}),
+    ],
+)
+def test_yaml_merge_precedence_and_reused_anchors(source, expected):
+    assert load_facts_yaml(source) == expected
+
+
+@pytest.mark.parametrize("source", ["<<: 1\n", "<<: [{x: 1}, 2]\n", "&self {<<: *self}\n"])
+def test_yaml_merge_rejects_invalid_sources(source):
+    with pytest.raises(yaml.constructor.ConstructorError):
+        load_facts_yaml(source)
 
 
 def test_check_bad_input(tmp_path):

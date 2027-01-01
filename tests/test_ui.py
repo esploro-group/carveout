@@ -174,6 +174,19 @@ def test_check_duplicate_fact_paths(client):
         assert "duplicate key" in dup.json()["error"]
 
 
+def test_check_yaml_merge_override(client):
+    merged = (
+        "<<: {sale.relies_on_rule_144: true, seller.affiliate: true}\nseller.affiliate: false\n"
+    )
+    flat = {"sale.relies_on_rule_144": True, "seller.affiliate": False}
+    actual = client.post("/api/check", json={"pack": "us-rule-144", "facts_text": merged})
+    expected = client.post("/api/check", json={"pack": "us-rule-144", "facts": flat})
+    assert actual.status_code == expected.status_code == 200, actual.text
+    for field in ("inputs", "verdict", "findings", "unapproved_rules"):
+        assert actual.json()["record"][field] == expected.json()["record"][field]
+    no_paths(actual)
+
+
 def test_check_input_errors(client):
     r = client.post("/api/check", json={"pack": "us-rule-144", "facts": {"no.such.fact": 1}})
     assert r.status_code == 400 and "no.such.fact" in r.json()["error"]
