@@ -169,6 +169,9 @@ def normalise_evidence(
             f"{type(evidence).__name__}"
         )
     specs = pack.all_fact_specs()
+    for name in evidence:
+        if not isinstance(name, str):
+            raise InputError(f"evidence fact names must be strings, got {name!r}")
     out: dict[str, list[EvidenceRef]] = {}
     for name in sorted(evidence):
         if name not in specs:

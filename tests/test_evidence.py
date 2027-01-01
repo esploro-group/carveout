@@ -118,6 +118,17 @@ def test_evidence_for_an_undeclared_fact_fails():
         )
 
 
+def test_non_string_evidence_key_fails():
+    p = _pack()
+    with pytest.raises(InputError, match="must be strings"):
+        check(
+            p,
+            {"a": True, "b": True, "c": True},
+            require_approved=False,
+            evidence={1: [{"system": "s", "ref": "r"}], "a": [{"system": "s", "ref": "r"}]},
+        )
+
+
 def test_evidence_ill_typed_values_fail():
     p = _pack()
     with pytest.raises(InputError, match="must be a list"):
