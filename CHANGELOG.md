@@ -153,6 +153,8 @@ First public version.
   tool with a `UnicodeDecodeError` (#164).
 - `carveout report` no longer says "failing: 1" when a pack's blocking lint errors stop every
   scenario from running; it says the scenarios were not run (#155).
+- The web UI coverage report shows scenarios as "not run" when blocking lint errors stop them,
+  instead of a green "0 failing" result (#163).
 - The MCP `check_action` tool rejects a `require_approved` that is not a JSON boolean, instead of
   reading `0`, `"no"`, `"off"` or `"0"` as false and switching the approval requirement off (#159).
 - `carveout lint` reports an L2 error, instead of crashing with a `TypeError`, when a compound
