@@ -310,3 +310,20 @@ def test_check_action_suggests_declared_name():
     msg = call_error("check_action", {"pack": "us-rule-144", "facts": {"seller.afiliate": False}})
     assert "did you mean 'seller.affiliate'?" in msg
     _assert_no_server_paths(msg)
+
+
+@pytest.mark.parametrize("bad_value", [0, 1, "no", "off", "0", "false", "true"])
+def test_check_action_requires_strict_boolean_require_approved(bad_value):
+    msg = call_error(
+        "check_action",
+        {"pack": "us-rule-144", "facts": {}, "require_approved": bad_value},
+    )
+    assert "require_approved" in msg
+
+
+def test_check_action_accepts_explicit_false_require_approved():
+    rec = call(
+        "check_action",
+        {"pack": "us-rule-144", "facts": {}, "require_approved": False},
+    )
+    assert rec["require_approved"] is False
