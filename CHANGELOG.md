@@ -140,6 +140,9 @@ First public version.
 
 ### Fixed
 
+- Facts files and approval overlays that use a YAML merge key (`<<: *base`) can override
+  merged keys; repeated explicit keys (including inside merge sources) are still refused (#143).
+
 - `carveout certify --expect` refuses a malformed `findings` entry (for example `["r1"]`) or a non-list
   `unapproved_rules` with a clear error, instead of a traceback or silently accepting it (#141).
 
