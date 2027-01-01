@@ -124,7 +124,9 @@ def _safe(fn: F) -> F:
 
 @server.tool(title="Check a proposed action against a rule pack", annotations=READ_ONLY)
 @_safe
-def check_action(pack: str, facts: dict[str, Any], require_approved: StrictBool = True) -> dict[str, Any]:
+def check_action(
+    pack: str, facts: dict[str, Any], require_approved: StrictBool = True
+) -> dict[str, Any]:
     """Evaluate `facts` (fact name -> value; omit or null for unknown) against `pack`.
 
     Returns the full decision record: verdict, findings with citations pinned by sha256, the
