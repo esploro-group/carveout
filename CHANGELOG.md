@@ -140,6 +140,9 @@ First public version.
 
 ### Fixed
 
+- `carveout verify` reports a record holding a lone surrogate (for example `"\ud800"`) as
+  `invalid_record` with exit 1, instead of crashing with a traceback (#144).
+
 - Facts files and approval overlays that use a YAML merge key (`<<: *base`) can override
   merged keys; repeated explicit keys (including inside merge sources) are still refused (#143).
 

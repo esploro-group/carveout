@@ -543,6 +543,14 @@ def verify(
             f"error: record {record} must be a JSON object", as_json=as_json, kind="invalid_record"
         )
     try:
+        json.dumps(rec_data, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError as e:
+        raise _fail(
+            f"error: record {record} contains invalid UTF-8: {e}",
+            as_json=as_json,
+            kind="invalid_record",
+        ) from e
+    try:
         sig = Signature.from_dict(json.loads(signature.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError) as e:
         raise _fail(

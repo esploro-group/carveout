@@ -506,6 +506,32 @@ def test_cli_verify_rejects_non_object_record(tmp_path):
     assert json.loads(r.stdout)["error"]["type"] == "invalid_record"
 
 
+def test_cli_verify_rejects_record_with_lone_surrogate(tmp_path):
+    write_signing_keypair(tmp_path / "k.key", tmp_path / "k.pub")
+    decision, _, _ = _signed_decision()
+    record = decision.to_record()
+    signature = sign_record(record, (tmp_path / "k.key").read_text())
+    record["inputs"] = {**record["inputs"], "x": "\ud800"}
+    record_path = tmp_path / "bad.json"
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    sig_path = tmp_path / "s.json"
+    sig_path.write_text(json.dumps(signature.to_dict()), encoding="utf-8")
+    pub_path = str(tmp_path / "k.pub")
+
+    r_json = runner.invoke(
+        app, ["verify", str(record_path), str(sig_path), "--public-key", pub_path, "--json"]
+    )
+    assert r_json.exit_code == 1, r_json.output
+    assert json.loads(r_json.stdout)["error"]["type"] == "invalid_record"
+
+    r_text = runner.invoke(
+        app, ["verify", str(record_path), str(sig_path), "--public-key", pub_path]
+    )
+    assert r_text.exit_code == 1, r_text.output
+    assert "Traceback" not in r_text.output
+    assert "UnicodeEncodeError" not in r_text.output
+
+
 def test_cli_verify_rejects_malformed_signature_file(tmp_path):
     facts = _write_facts(tmp_path, RULE_144_FACTS)
     record = runner.invoke(
