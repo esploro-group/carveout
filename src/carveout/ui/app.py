@@ -54,6 +54,11 @@ def _guard(fn):
             return _error("invalid facts: " + public_error(e), 400)
         except PackInvalid as e:
             return _error("pack is invalid: " + public_error(e), 500)
+        except RecursionError:
+            # Deeply nested facts can get past the size check (json.dumps does not
+            # recurse in Python on every version) and only blow the stack in the
+            # engine; that is still the client's input, not a server error.
+            return _error("facts are nested too deeply", 400)
 
     return endpoint
 
@@ -67,6 +72,8 @@ async def _json_body(request: Request) -> dict[str, Any]:
         raise api.ApiError("request body is too large", 413)
     try:
         data = json.loads(body or b"{}")
+    except RecursionError:
+        raise api.ApiError("request body is nested too deeply") from None
     except ValueError:
         raise api.ApiError("request body is not valid JSON") from None
     if not isinstance(data, dict):
