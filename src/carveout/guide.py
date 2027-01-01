@@ -176,8 +176,9 @@ GUIDE: dict[str, Any] = {
     "json_output": (
         "With --json, stdout is one JSON document. On an error it is "
         '{"error": {"type": "...", "message": "..."}} (types: pack_not_found, pack_error, '
-        "pack_invalid, invalid_facts, rule_not_found, lean_error, sign_unavailable, sign_error, "
-        "invalid_record, invalid_signature, usage) and the exit code is 1 (2 for usage)."
+        "pack_invalid, invalid_facts, approvals_error, pack_digest_mismatch, rule_not_found, "
+        "lean_error, sign_unavailable, sign_error, invalid_record, invalid_signature, usage) "
+        "and the exit code is 1 (2 for usage)."
     ),
     "check_json_example": {
         "command": "carveout check us-rule-144 --facts resale.yaml --no-require-approved --json",

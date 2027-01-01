@@ -1,6 +1,7 @@
 """carveout demo, guide, the bare-command overview, --version, JSON errors, and the tour data."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -133,6 +134,18 @@ def test_guide_text_and_json_cover_every_command():
     text = runner.invoke(app, ["guide"]).output
     for name in registered:
         assert f"carveout {name}" in text
+
+
+def test_guide_lists_every_json_error_type_the_cli_can_emit():
+    # Every kind="..." the CLI passes to _fail, plus the two kinds that are not
+    # written that way: "usage" (positional) and "pack_not_found" (chosen in _load).
+    cli_source = (ROOT / "src" / "carveout" / "cli.py").read_text(encoding="utf-8")
+    kinds = set(re.findall(r'kind="([a-z_]+)"', cli_source)) | {"usage", "pack_not_found"}
+    r = runner.invoke(app, ["guide", "--json"])
+    assert r.exit_code == 0
+    json_output = json.loads(r.stdout)["json_output"]
+    for kind in sorted(kinds):
+        assert kind in json_output, f"guide does not list the {kind} error type"
 
 
 @pytest.mark.parametrize(

@@ -140,6 +140,8 @@ First public version.
 
 ### Fixed
 
+- `carveout guide` lists the `approvals_error` and `pack_digest_mismatch` JSON error
+  types, and a test keeps the list in step with the kinds the CLI can emit (#149).
 - The web UI answers very deeply nested facts or request bodies with a 400
   "nested too deeply" error instead of a 500 server error (#148).
 
