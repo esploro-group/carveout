@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- US pack tests now verify that `us-sec-offerings` citations resolve against the pinned 15 USC
+  77e and 77q corpus files (#54).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).

@@ -49,6 +49,21 @@ def test_verbatim_packs_cite_only_the_verbatim_ecfr_corpus(name):
             assert prov.source == "ecfr" and prov.store_text, (r.id, c)
 
 
+def test_us_sec_offerings_cites_pinned_uscode_files():
+    p = pack("us-sec-offerings")
+    assert p.corpus_index.missing_docs == []
+    uscode_cites = []
+    for r in p.rules:
+        for c in r.all_cites():
+            if not c.startswith("uscode:"):
+                continue
+            uscode_cites.append(c)
+            assert c.startswith(("uscode:15-USC-77e", "uscode:15-USC-77q")), (r.id, c)
+            prov = p.corpus_index.get(c)
+            assert prov is not None and prov.source == "uscode", (r.id, c)
+    assert uscode_cites
+
+
 @pytest.mark.parametrize("name", VERBATIM)
 def test_rules_cite_provisions_with_text(name):
     """Parent provisions that store only an empty lead-in are never cited: cite the most
