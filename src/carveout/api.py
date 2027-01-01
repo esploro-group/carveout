@@ -116,6 +116,7 @@ def scenario_records(pack: Pack | str | Path) -> list[dict[str, Any]]:
     if blocking:
         raise PackInvalid(blocking)
     rules = {r.id: r for r in p.rules}
+    specs = p.all_fact_specs()
     out: list[dict[str, Any]] = []
     for sc in p.scenarios:
         d = check(
@@ -123,7 +124,7 @@ def scenario_records(pack: Pack | str | Path) -> list[dict[str, Any]]:
         )
         facts: list[dict[str, Any]] = []
         unknown: list[str] = []
-        for name, spec in p.facts.items():
+        for name, spec in specs.items():
             value = sc.facts.get(name)
             if value is None:
                 unknown.append(name)
