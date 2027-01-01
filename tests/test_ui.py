@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -39,6 +40,19 @@ def test_meta_lists_every_pack_with_caveat(client):
     assert set(m["verdicts"]) == {"compliant", "violation", "escalate", "not_applicable"}
     assert set(m["lean"]) == {"available", "how_to_enable"}
     no_paths(r)
+
+
+def test_pack_summary_uses_folder_id():
+    pack = SimpleNamespace(
+        pack="us-rule-144",
+        title="Rule 144",
+        version="0.1.0",
+        jurisdictions=[],
+        rules=[],
+        scenarios=[],
+        delegates={},
+    )
+    assert api._summary(pack, "my-fork")["id"] == "my-fork"
 
 
 def test_security_headers_and_loopback_only(client):

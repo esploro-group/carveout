@@ -71,6 +71,21 @@ def test_explain_list_lint():
     assert lint["ok"] is True
 
 
+def test_mcp_list_packs_uses_directory_id(tmp_path, monkeypatch):
+    src_pack = Path(__file__).resolve().parents[1] / "packs" / "us-rule-144"
+    dst_packs = tmp_path / "packs"
+    shutil.copytree(src_pack, dst_packs / "my-fork")
+    corpus_src = Path(__file__).resolve().parents[1] / "vendor" / "lexcore" / "corpus"
+    shutil.copytree(corpus_src, tmp_path / "vendor" / "lexcore" / "corpus")
+    monkeypatch.setenv("CARVEOUT_PACKS_PATH", str(dst_packs))
+    monkeypatch.setattr(mcp_server, "_PACK_CACHE", {})
+
+    packs = call("list_packs", {})
+    fork = next(p for p in packs if p["id"] == "my-fork")
+    assert fork["pack"] == "us-rule-144"
+    call("check_action", {"pack": "my-fork", "facts": {"seller.affiliate": False}})
+
+
 # --- issue #28: pack ids only, no server paths in errors or results ----------------------------
 
 
