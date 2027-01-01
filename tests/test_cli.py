@@ -246,8 +246,8 @@ def test_report_blocking_lint_marks_scenarios_not_run(tmp_path):
     (pk / "scenarios" / "s.yaml").write_text(
         yaml.safe_dump(
             [
-                {"name": "one", "facts": {"a": True}, "expect": "violation"},
-                {"name": "two", "facts": {"a": False}, "expect": "not_applicable"},
+                {"name": "one", "facts": {"a": True}, "expect": {"verdict": "violation"}},
+                {"name": "two", "facts": {"a": False}, "expect": {"verdict": "not_applicable"}},
             ]
         )
     )
