@@ -171,7 +171,7 @@ export interface Report {
   exceptions: Record<'encoded' | 'marked' | 'excluded', ReportException[]>
   markers: MarkerHandling[]
   unhandled_markers: MarkerHandling[]
-  scenarios: { total: number; failing: number } | null
+  scenarios: { total: number; failing: number; run: boolean } | null
   lint: LintIssue[]
   delegates: Record<string, { version: string } | null>
 }

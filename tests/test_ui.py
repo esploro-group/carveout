@@ -11,7 +11,7 @@ pytest.importorskip("httpx")
 from starlette.testclient import TestClient
 
 from carveout.tour import STEPS
-from carveout.ui import lean_jobs
+from carveout.ui import api, lean_jobs
 from carveout.ui.app import create_app
 
 ROOT = str(Path(__file__).resolve().parents[1])
@@ -90,6 +90,29 @@ def test_pack_detail_rule_and_report(client):
     no_paths(r)
     assert client.get("/api/packs/us-rule-144/lint").json()["ok"] is True
     assert client.get("/api/packs/us-rule-144/rules/no.such.rule").status_code == 404
+
+
+def test_report_marks_scenarios_not_run_when_lint_blocks_them(client, tmp_path, monkeypatch):
+    pk = tmp_path / "blocked"
+    (pk / "rules").mkdir(parents=True)
+    (pk / "scenarios").mkdir(parents=True)
+    (pk / "pack.yaml").write_text(
+        "pack: blocked\nversion: '0'\ntitle: Blocked\nfacts:\n  a:\n    type: bool\n"
+    )
+    (pk / "rules" / "r.yaml").write_text(
+        "- id: r1\n  title: Rule\n  cites: [missing:1]\n  applies: a\n  violated: a\n"
+    )
+    (pk / "scenarios" / "s.yaml").write_text(
+        "- name: one\n  facts: {a: true}\n  expect: {verdict: violation}\n"
+    )
+
+    from carveout.dsl import load_pack
+
+    monkeypatch.setattr(api, "get_pack", lambda _: load_pack(pk))
+    api._reports.pop("blocked", None)
+    r = client.get("/api/packs/blocked/report")
+    assert r.status_code == 200
+    assert r.json()["scenarios"] == {"total": 1, "failing": 0, "run": False}
 
 
 @pytest.mark.parametrize("s", STEPS, ids=[s.id for s in STEPS])

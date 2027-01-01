@@ -30,12 +30,17 @@ const handledCounts = computed(() => {
 const stats = computed(() => {
   const r = rep.value
   if (!r) return []
+  const scenariosRun = r.scenarios?.run !== false
   return [
     { label: 'rules', value: r.rules.total },
     { label: 'carve-out markers in cited text', value: r.markers.length },
     { label: 'unhandled markers', value: r.unhandled_markers.length, good: r.unhandled_markers.length === 0 },
-    { label: 'scenarios', value: r.scenarios?.total ?? 0 },
-    { label: 'failing scenarios', value: r.scenarios?.failing ?? 0, good: (r.scenarios?.failing ?? 0) === 0 },
+    { label: 'scenarios', value: scenariosRun ? (r.scenarios?.total ?? 0) : 'not run', good: scenariosRun ? undefined : false },
+    {
+      label: 'failing scenarios',
+      value: scenariosRun ? (r.scenarios?.failing ?? 0) : 'not run',
+      good: scenariosRun ? (r.scenarios?.failing ?? 0) === 0 : false,
+    },
     { label: 'lint errors', value: errors.value.length, good: errors.value.length === 0 },
   ]
 })
