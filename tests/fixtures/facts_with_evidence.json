@@ -1,0 +1,63 @@
+{
+  "evidence": {
+    "comm.is_invitation_or_inducement": [
+      {
+        "system": "voicegate",
+        "ref": "call-42",
+        "span": {
+          "start": 12.3,
+          "end": 18.9
+        },
+        "sha256": "253af4d85fee45658a2eb5342318a7aad2b73698881f61968d8c6052276f3be8"
+      }
+    ],
+    "communicator.is_authorised": [
+      {
+        "system": "crm",
+        "ref": "person-7"
+      }
+    ]
+  },
+  "comm.subject_matter": "sch1_paras_3_to_11",
+  "comm.in_course_of_business": true,
+  "comm.is_invitation_or_inducement": true,
+  "comm.form": "non_real_time",
+  "communicator.is_authorised": false,
+  "approval.content_approved_by_authorised_person": false,
+  "comm.originates_outside_uk": false,
+  "comm.capable_of_effect_in_uk": true,
+  "comm.relates_to_qualifying_cryptoasset": false,
+  "comm.relates_only_to_qualifying_cryptoassets": false,
+  "fpo.unencoded_exemption_claimed": false,
+  "fpo.a12.made_only_to_recipients_outside_uk": false,
+  "fpo.a12.directed_only_at_persons_outside_uk": false,
+  "fpo.a12.cond_a_indication_directed_outside_uk": false,
+  "fpo.a12.cond_c_not_referred_to_from_uk_communication": false,
+  "fpo.a13.customer_to_supplier": false,
+  "fpo.a14.first_comm_exempt_by_indications": false,
+  "fpo.a15.introduction_to_authorised_or_exempt_person": false,
+  "fpo.a16.made_by_exempt_person": false,
+  "fpo.a17.identifies_provider_or_activity_person": true,
+  "fpo.a17a.caused_by_unauthorised_made_by_authorised": false,
+  "fpo.a19.made_only_to_investment_professionals": false,
+  "fpo.a19.directed_only_at_investment_professionals": false,
+  "fpo.a19.cond_a_indication_professional_experience": false,
+  "fpo.a28.one_off": false,
+  "fpo.a28.cond_a_single_recipient_or_group": false,
+  "fpo.a45.intra_group_body_corporate": false,
+  "fpo.a47.made_only_to_publication_disseminators": false,
+  "fpo.a48.statement_complies_sch5_part1": false,
+  "fpo.a49.made_only_to_hnw_entities": false,
+  "fpo.a49.directed_only_at_hnw_entities": false,
+  "fpo.a49.cond_a_indication_description_and_availability": false,
+  "fpo.a49.made_to_single_recipient": false,
+  "fpo.a50.certificate_by_authorised_person": false,
+  "fpo.a50a.statement_complies_sch5_part2": false,
+  "fpo.a51.to_hnw_or_sophisticated_association": false,
+  "fpo.a62.share_deal_not_oeic": false,
+  "fpo.a69.issuer_body_corporate_not_oeic": false,
+  "fpo.a70.in_listing_or_prospectus_document": false,
+  "fpo.a71.relates_to_prospectus": false,
+  "fpo.a73za.by_registered_person": false,
+  "fpo.a73za.on_behalf_of_registered_person": false
+}

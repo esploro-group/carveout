@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher, get_close_matches
 from typing import Any
 
+from pydantic import ValidationError
+
 from . import __version__
 from .dsl import check_pack_digest
 from .model import (
@@ -29,6 +31,7 @@ from .model import (
     Cmp,
     Condition,
     Eq,
+    EvidenceRef,
     FactRef,
     FactSpec,
     Finding,
@@ -136,6 +139,88 @@ def normalise_facts(pack: Pack, raw: Mapping[str, Any] | None) -> dict[str, Fact
         validate_fact_value(name, spec, value)
         out[name] = value
     return out
+
+
+# ---------------------------------------------------------------------------
+# Evidence for facts
+# ---------------------------------------------------------------------------
+
+
+def _evidence_record(entries: list[EvidenceRef]) -> list[dict[str, Any]]:
+    """JSON for the record: optional keys left out (not ``null``) when unset."""
+    return [e.model_dump(mode="json", exclude_none=True) for e in entries]
+
+
+def normalise_evidence(
+    pack: Pack, evidence: Mapping[str, Any] | None
+) -> dict[str, list[EvidenceRef]]:
+    """Validate an ``evidence`` map against the pack's fact names.
+
+    Keys are fact names (flattened, dotted, as in ``Decision.inputs``) and must be declared by
+    the pack; values are lists of source references, each closed-world (``system``, ``ref``,
+    optional ``span``, optional ``sha256``). Unknown fact names, unknown entry keys and
+    ill-typed values raise :class:`InputError`. Returns ``None`` for no evidence.
+    """
+    if evidence is None:
+        return {}
+    if not isinstance(evidence, Mapping):
+        raise InputError(
+            f"evidence must be a mapping of fact name to a list of entries; got "
+            f"{type(evidence).__name__}"
+        )
+    specs = pack.all_fact_specs()
+    out: dict[str, list[EvidenceRef]] = {}
+    for name in sorted(evidence):
+        if name not in specs:
+            raise InputError(
+                f"evidence names fact {name!r}, which pack {pack.pack!r} does not declare"
+                + (" or the packs it delegates to" if pack.delegates else "")
+                + _fact_hint(name, specs)
+            )
+        entries = evidence[name]
+        if not isinstance(entries, list):
+            raise InputError(
+                f"evidence for fact {name!r} must be a list; got {type(entries).__name__}"
+            )
+        refs: list[EvidenceRef] = []
+        for e in entries:
+            if not isinstance(e, Mapping):
+                raise InputError(
+                    f"evidence entry for fact {name!r} must be a mapping; got {type(e).__name__}"
+                )
+            try:
+                refs.append(EvidenceRef.model_validate(dict(e)))
+            except ValidationError as err:
+                first = err.errors()[0]
+                loc = ".".join(str(p) for p in first["loc"]) or "entry"
+                raise InputError(
+                    f"evidence entry for fact {name!r} is invalid: {loc}: {first['msg']}"
+                ) from err
+        out[name] = refs
+    return out
+
+
+def _collect_fact_refs(cond: Condition, out: set[str]) -> None:
+    """Fact names a condition reads (whether or not they are present in the input)."""
+    if isinstance(cond, (FactRef, Eq, In, Cmp)):
+        out.add(cond.fact)
+    elif isinstance(cond, Not):
+        _collect_fact_refs(cond.cond, out)
+    elif isinstance(cond, (AllOf, AnyOf)):
+        for c in cond.conds:
+            _collect_fact_refs(c, out)
+
+
+def rule_used_facts(rule: Rule) -> list[str]:
+    """Sorted fact names the rule's evaluation reads: ``applies``, ``violated`` and every
+    exception ``when`` the evaluator would evaluate (encoded, and marked ones it still tests)."""
+    out: set[str] = set()
+    _collect_fact_refs(rule.applies, out)
+    _collect_fact_refs(rule.violated, out)
+    for ex in rule.exceptions:
+        if ex.when is not None and ex.status != "excluded":
+            _collect_fact_refs(ex.when, out)
+    return sorted(out)
 
 
 # ---------------------------------------------------------------------------
@@ -399,6 +484,10 @@ class Decision:
     engine_version: str
     decided_at: str
     decision_id: str = ""
+    # Source references for the facts behind this decision, by fact name (see
+    # :func:`normalise_evidence`). None: no evidence was supplied, and the record keeps the
+    # exact pre-evidence shape (SPEC stays byte-for-byte reproducible without it).
+    evidence: dict[str, list[EvidenceRef]] | None = None
     # Decisions of the delegated packs on the same input, by pack id (SPEC "Delegation").
     sub_decisions: dict[str, Decision] = field(default_factory=dict)
     # The deployer approval overlay in force, if one was given (SPEC "Approval overlay"). None
@@ -412,6 +501,14 @@ class Decision:
     def is_not_applicable(self) -> bool:
         return self.verdict is Verdict.NOT_APPLICABLE
 
+    def _finding_record(self, f: Finding) -> dict[str, Any]:
+        rec = f.model_dump(mode="json")
+        if f.evidence:
+            rec["evidence"] = _evidence_record(f.evidence)
+        else:
+            del rec["evidence"]  # absent evidence: records keep the pre-evidence shape
+        return rec
+
     def to_record(self) -> dict[str, Any]:
         rec: dict[str, Any] = {
             "pack": self.pack,
@@ -423,7 +520,7 @@ class Decision:
             "scope": str(self.scope),
             "scope_unknown_facts": list(self.scope_unknown_facts),
             "verdict": self.verdict.value,
-            "findings": [f.model_dump(mode="json") for f in self.findings],
+            "findings": [self._finding_record(f) for f in self.findings],
             "unapproved_rules": list(self.unapproved_rules),
             "reasons": list(self.reasons),
             "sub_decisions": {
@@ -439,6 +536,8 @@ class Decision:
             "engine_version": self.engine_version,
             "decided_at": self.decided_at,
         }
+        if self.evidence:
+            rec["evidence"] = {k: _evidence_record(v) for k, v in self.evidence.items()}
         if self.approvals is not None:
             rec["approvals"] = {
                 "sha256": self.approvals["sha256"],
@@ -504,6 +603,7 @@ def check(
     validate: bool = True,
     expect_digest: str | None = None,
     approvals: ApprovalOverlay | None = None,
+    evidence: Mapping[str, Any] | None = None,
 ) -> Decision:
     """Decide a proposed action against a pack. Returns exactly one verdict.
 
@@ -515,11 +615,18 @@ def check(
     count as approved while the cited hashes it records match the corpus. It must name this pack
     and its current ``pack_digest``, or :class:`ApprovalsError` is raised. It applies to this
     pack's rules only; delegated packs are decided without it. The decision record names it.
+
+    ``evidence`` maps fact names to the sources each fact was read from
+    (:func:`normalise_evidence`); it is copied into the record and onto each finding whose rule
+    read the fact, and it is part of the hashed content, so the same facts with different
+    evidence give different ``decision_id``s. Absent (or empty) evidence leaves the record
+    byte-for-byte as it was.
     """
     if expect_digest is not None:
         check_pack_digest(pack, expect_digest, computed=_cached_digest(pack))
     if approvals is not None:
         bind_approvals(pack, approvals)
+    evidence_map = normalise_evidence(pack, evidence)
     if validate:
         from .lint import blocking_issues  # local import: lint depends on engine
 
@@ -567,6 +674,7 @@ def check(
             res = evaluate_rule(rule, inputs, subs)
             if res.fires is not Tri.NO:
                 kind = "violation" if res.fires is Tri.YES else "escalate"
+                ev = [e for name in rule_used_facts(rule) for e in evidence_map.get(name, [])]
                 findings.append(
                     Finding(
                         rule=rule.id,
@@ -576,6 +684,7 @@ def check(
                         marked_exceptions=res.marked_exceptions,
                         escalated_packs=res.escalated_packs,
                         rule_status=status,  # type: ignore[arg-type]
+                        evidence=ev or None,
                     )
                 )
             if require_approved and status != "approved" and res.applies is not Tri.NO:
@@ -622,6 +731,7 @@ def check(
         decided_at=when,
         sub_decisions=sub_decisions,
         approvals=_approvals_record(pack, approvals),
+        evidence=evidence_map or None,
     )
     d.decision_id = _decision_id(d.to_record())
     return d

@@ -55,10 +55,10 @@ The public API is what `carveout.__all__` lists; everything else is internal.
 | name | what it is |
 |---|---|
 | `load_pack(id_or_dir)` | load a pack by id (`"us-rule-144"`) or directory; raises `PackError` |
-| `check(pack, facts, *, require_approved=True, approvals=None)` | decide; returns a `Decision`; raises `InputError` for bad facts, `PackInvalid` for a pack with lint errors, `ApprovalsError` for an overlay that is not for this pack version |
+| `check(pack, facts, *, require_approved=True, approvals=None, evidence=None)` | decide; returns a `Decision`; raises `InputError` for bad facts or bad evidence, `PackInvalid` for a pack with lint errors, `ApprovalsError` for an overlay that is not for this pack version |
 | `load_approvals(path)` | read a deployer approval overlay (`ApprovalOverlay`; [SPEC.md](../SPEC.md#approval-overlay)); raises `ApprovalsError` |
 | `Decision` | `.verdict` (`Verdict`), `.is_compliant()`, `.findings`, `.reasons`, `.decision_id`, `.to_record()` |
-| `Finding` | `.rule`, `.kind` (`violation` or `escalate`), `.cites` (`CiteRef`: provision `id` and `sha256`), `.unknown_facts`, `.marked_exceptions` |
+| `Finding` | `.rule`, `.kind` (`violation` or `escalate`), `.cites` (`CiteRef`: provision `id` and `sha256`), `.unknown_facts`, `.marked_exceptions`, `.evidence` (source references for the facts the rule used, when supplied) |
 | `Verdict` | enum: `COMPLIANT`, `VIOLATION`, `ESCALATE`, `NOT_APPLICABLE`; it has no truth value, so `if decision.verdict:` raises |
 | `verify_record(record)` | a stored record hashes to its `decision_id` |
 | `certify(pack, facts, ...)` | Lean 4 kernel check of the decision; returns a `Certificate` |
@@ -488,6 +488,7 @@ MCP `check_action`, HTTP `record`). This one is
 | `pack`, `pack_version`, `pack_digest` | which rules decided; the digest covers every rule, the pack header, the sha256 of every cited provision and the digests of delegated packs |
 | `inputs` | the facts as validated: flattened, sorted, unknowns (`null`) dropped |
 | `verdict`, `findings`, `reasons` | the answer; each finding cites provision ids with the sha256 of their verbatim text |
+| `evidence` | present only when evidence was supplied: fact name to the sources the fact was read from; each finding that used the fact carries its entries under `findings[].evidence` |
 | `scope_unknown_facts`, `findings[].unknown_facts`, `findings[].marked_exceptions`, `unapproved_rules` | why it escalated: what a human must supply or review |
 | `sub_decisions` | decisions of delegated packs on the same facts, with their own ids |
 | `decided_at` | when; the only field not covered by `decision_id` |
@@ -528,6 +529,25 @@ assert not carveout.verify_record(tampered)
 
 Without Python: `decision_id` is
 `sha256(json.dumps(record minus decided_at and decision_id, sort_keys=True, separators=(",", ":"), ensure_ascii=False))`.
+
+### Evidence for facts
+
+When a fact comes from somewhere checkable — a span of a recorded call, a field in a CRM record —
+the record can say so. Supply an optional top-level `evidence` key in the facts file (or
+`check(..., evidence=...)`), mapping a fact name to the sources it was read from. One entry per
+source: `system: voicegate`, `ref: "call-42"`, optional `span: {start: 12.3, end: 18.9}`, optional
+`sha256: "…64 hex chars of the source artefact…"`.
+
+Each entry is closed-world: `system` and `ref` are required, `span` (a `{start, end}` range,
+`end >= start`) and `sha256` (64 lowercase hex chars) are optional, and any other key is an
+error, so a typo cannot pass silently. The evidence is copied into the record next to each
+finding whose rule read the fact (`findings[].evidence`), and the full validated map is kept
+under `evidence`.
+
+Evidence is part of the hashed content: the same facts with different evidence are a different
+decision, with a different `decision_id`. Facts supplied without evidence behave exactly as
+before — no `evidence` key appears in the record, and the `decision_id` is unchanged. Evidence
+travels with the top-level pack's decision; delegated packs decide the same facts without it.
 
 ### Signing decision records
 

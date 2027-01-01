@@ -640,6 +640,38 @@ class CiteRef(BaseModel):
     sha256: str | None
 
 
+class EvidenceSpan(BaseModel):
+    """A span of a recorded artefact (e.g. seconds of a recorded call) a fact was read from."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    start: float
+    end: float
+
+    @field_validator("end")
+    @classmethod
+    def _end_not_before_start(cls, v: float, info: Any) -> float:
+        start = info.data.get("start")
+        if start is not None and v < start:
+            raise ValueError(f"span end {v} is before its start {start}")
+        return v
+
+
+class EvidenceRef(BaseModel):
+    """One source a fact was read from: a ``system`` and a reference within it (``ref``),
+    optionally narrowed to a ``span`` and pinned by the ``sha256`` of the source artefact.
+
+    Entries are closed-world: a key that is not ``system``, ``ref``, ``span`` or ``sha256`` is an
+    error, so a typo cannot pass silently."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    system: str = Field(min_length=1)
+    ref: str = Field(min_length=1)
+    span: EvidenceSpan | None = None
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
 class Finding(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -650,6 +682,9 @@ class Finding(BaseModel):
     marked_exceptions: list[str] = Field(default_factory=list)
     escalated_packs: list[str] = Field(default_factory=list)
     rule_status: RuleStatus = "draft"
+    # Source references for the facts this finding's rule used. None (and omitted from the
+    # record) when no evidence was supplied, so records stay byte-for-byte as they were.
+    evidence: list[EvidenceRef] | None = None
 
 
 # ---------------------------------------------------------------------------
