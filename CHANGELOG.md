@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- A facts file whose `evidence` map has a key that is not a string (such as `1:` or `no:`) is
+  reported as invalid facts, instead of crashing `carveout check` with a `TypeError` (#166).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).
