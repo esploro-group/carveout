@@ -302,3 +302,12 @@ def test_deeply_nested_yaml_raises_pack_error(tmp_path):
     _write_minimal_pack(tmp_path, RULE.replace("violated: a", "violated: " + violated))
     with pytest.raises(PackError, match="nested too deeply"):
         load_pack(tmp_path)
+
+
+def test_non_utf8_pack_file_raises_pack_error(tmp_path):
+    _write_minimal_pack(tmp_path, RULE)
+    (tmp_path / "rules" / "r.yaml").write_bytes(
+        b"- {id: r, title: caf\xe9, cites: [x:1], applies: a, violated: a}\n"
+    )
+    with pytest.raises(PackError, match="UTF-8"):
+        load_pack(tmp_path)

@@ -115,6 +115,10 @@ def _read_yaml(path: Path) -> Any:
     try:
         with path.open(encoding="utf-8") as fh:
             return yaml.safe_load(fh)
+    except UnicodeDecodeError as e:
+        raise PackError(
+            f"not valid UTF-8 text (byte {e.start}): save the file as UTF-8", file=str(path)
+        ) from e
     except yaml.YAMLError as e:
         raise PackError(f"invalid YAML: {e}", file=str(path)) from e
     except RecursionError as e:

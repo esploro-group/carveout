@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
+  pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
+  tool with a `UnicodeDecodeError` (#164).
 - `carveout report` no longer says "failing: 1" when a pack's blocking lint errors stop every
   scenario from running; it says the scenarios were not run (#155).
 - The MCP `check_action` tool rejects a `require_approved` that is not a JSON boolean, instead of
