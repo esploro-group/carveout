@@ -148,6 +148,10 @@ First public version.
 
 ### Fixed
 
+- `carveout check --sign` reports a signing key file that is not UTF-8 text as a `sign_error`,
+  as `carveout verify` already does for public key files, instead of crashing with a
+  `UnicodeDecodeError` ([#172](https://github.com/esploro-group/carveout/issues/172)).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).

@@ -369,7 +369,7 @@ def check_cmd(
     if sign is not None:
         try:
             key_hex = sign.read_text(encoding="utf-8")
-        except OSError as e:
+        except (OSError, UnicodeDecodeError) as e:
             raise _fail(
                 f"error: cannot read signing key {sign}: {e}", as_json=as_json, kind="sign_error"
             ) from e
