@@ -677,7 +677,10 @@ def report(
         typer.echo(f"  - {m['rule']}: {m['marker']} ({m['kind']}) {m['text']!r}")
     if rep["scenarios"] is not None:
         s = rep["scenarios"]
-        typer.echo(f"Scenarios: {s['total']}, failing: {s['failing']}")
+        if s.get("run", True):
+            typer.echo(f"Scenarios: {s['total']}, failing: {s['failing']}")
+        else:
+            typer.echo(f"Scenarios: {s['total']}, not run (the pack has blocking lint errors)")
     errs = [i for i in rep["lint"] if i["severity"] == "error"]
     typer.echo(f"Lint: {len(errs)} error(s)")
     for i in errs:
