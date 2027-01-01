@@ -148,6 +148,8 @@ First public version.
 
 ### Fixed
 
+- A facts file whose `evidence` map has a key that is not a string (such as `1:` or `no:`) is
+  reported as invalid facts, instead of crashing `carveout check` with a `TypeError` (#166).
 - `carveout report` no longer says "failing: 1" when a pack's blocking lint errors stop every
   scenario from running; it says the scenarios were not run (#155).
 - The MCP `check_action` tool rejects a `require_approved` that is not a JSON boolean, instead of
