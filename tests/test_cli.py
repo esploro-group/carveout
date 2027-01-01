@@ -442,3 +442,10 @@ def test_check_impossible_date_facts_is_invalid_facts(tmp_path):
     payload = json.loads(r.stdout)
     assert payload["error"]["type"] == "invalid_facts"
     assert "Traceback" not in r.output
+
+
+@pytest.mark.parametrize("port", ["70000", "-1"])
+def test_ui_rejects_port_out_of_range(port):
+    r = runner.invoke(app, ["ui", "--port", port, "--no-browser"])
+    assert r.exit_code == 2, r.output
+    assert "--port" in r.output

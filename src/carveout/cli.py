@@ -904,7 +904,7 @@ def ui(
     host: Annotated[str, typer.Option(help="Interface to bind (default: loopback only)")] = (
         "127.0.0.1"
     ),
-    port: Annotated[int, typer.Option(help="Port (0 = any free port)")] = 8765,
+    port: Annotated[int, typer.Option(min=0, max=65535, help="Port (0 = any free port)")] = 8765,
     browser: Annotated[bool, typer.Option("--browser/--no-browser", help="Open a browser")] = True,
 ) -> None:
     """Start the local web UI (needs the `ui` extra) and open it in a browser."""

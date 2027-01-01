@@ -148,6 +148,9 @@ First public version.
 
 ### Fixed
 
+- `carveout ui --port` rejects values outside 0 to 65535 with a usage error (exit 2) instead of
+  crashing with a traceback (#101).
+
 - A pack file (`pack.yaml`, rules, exceptions or scenarios) that is not UTF-8 is reported as a
   pack error with its file name, instead of crashing `carveout` commands and the MCP `list_packs`
   tool with a `UnicodeDecodeError` (#164).
