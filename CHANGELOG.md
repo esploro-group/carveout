@@ -140,6 +140,9 @@ First public version.
 
 ### Fixed
 
+- `carveout guide` lists the `approvals_error` and `pack_digest_mismatch` JSON error
+  types, and a test keeps the list in step with the kinds the CLI can emit (#149).
+
 - `carveout verify` reports a record holding a lone surrogate (for example `"\ud800"`) as
   `invalid_record` with exit 1, instead of crashing with a traceback (#144).
 
