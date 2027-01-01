@@ -22,6 +22,7 @@ from typing import Any, TypeVar
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from pydantic import StrictBool
 
 from . import __version__
 from .dsl import PackError, list_packs, load_pack
@@ -123,7 +124,7 @@ def _safe(fn: F) -> F:
 
 @server.tool(title="Check a proposed action against a rule pack", annotations=READ_ONLY)
 @_safe
-def check_action(pack: str, facts: dict[str, Any], require_approved: bool = True) -> dict[str, Any]:
+def check_action(pack: str, facts: dict[str, Any], require_approved: StrictBool = True) -> dict[str, Any]:
     """Evaluate `facts` (fact name -> value; omit or null for unknown) against `pack`.
 
     Returns the full decision record: verdict, findings with citations pinned by sha256, the
