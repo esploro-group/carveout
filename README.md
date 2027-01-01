@@ -248,8 +248,8 @@ markers handled and unhandled, scenarios and lint, for each of the 11 packs.
 | Clear an EU crypto offer, admission or marketing communication: MiCA Title II, Arts 4-14 | `eu-mica-crypto` | 38 | 139 |
 | Check a crypto-asset service provider's conduct: MiCA Title V | `eu-mica-casp` | 23 | 84 |
 | Screen for crypto market abuse: MiCA Title VI | `eu-mica-market-abuse` | 17 | 72 |
-| Check a Reg D 506(b) or 506(c) offering, with Rule 501 definitions and 506(d)/(e) | `us-reg-d` | 13 | 70 |
-| Check a Rule 144 resale of restricted or control securities | `us-rule-144` | 7 | 38 |
+| Check a Reg D 506(b) or 506(c) offering, with Rule 501 definitions and 506(d)/(e) | [`us-reg-d`](packs/us-reg-d/README.md) | 13 | 70 |
+| Check a Rule 144 resale of restricted or control securities | [`us-rule-144`](packs/us-rule-144/README.md) | 7 | 38 |
 | Pre-trade market-access controls for broker-dealers (17 CFR 240.15c3-5) | `us-market-access` | 12 | 36 |
 | Check a broker-dealer recommendation under Reg BI (17 CFR 240.15l-1) | `us-reg-bi` | 12 | 34 |
 | Check an investment adviser ad under the Marketing Rule (17 CFR 275.206(4)-1) | `us-ia-marketing` | 21 | 86 |
