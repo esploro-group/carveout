@@ -148,6 +148,8 @@ First public version.
 
 ### Fixed
 
+- `carveout scenarios` and `carveout.scenario_records` list facts declared by delegated packs in
+  `facts` and `unknown_facts`, instead of leaving them out (#152).
 - `carveout guide` lists the `approvals_error` and `pack_digest_mismatch` JSON error
   types, and a test keeps the list in step with the kinds the CLI can emit (#149).
 - The web UI answers very deeply nested facts or request bodies with a 400

@@ -56,6 +56,36 @@ def test_record_shape(records):
     assert set(r["unknown_facts"]).isdisjoint({f["name"] for f in r["facts"]})
 
 
+def test_facts_of_a_delegated_pack_are_exported():
+    pack = carveout.load_pack("uk-crypto-promotions")
+    spec = pack.all_fact_specs()["comm.form"]
+    assert "comm.form" not in pack.facts, "only uk-financial-promotion declares it"
+    rows = {r["scenario"]: r for r in carveout.scenario_records(pack)}
+    supplied = [sc for sc in pack.scenarios if sc.facts.get("comm.form") is not None]
+    left_out = [sc for sc in pack.scenarios if sc.facts.get("comm.form") is None]
+    assert supplied and left_out, "the pack should have scenarios of both kinds"
+    for sc in supplied:
+        row = rows[sc.name]
+        assert {
+            "name": "comm.form",
+            "value": sc.facts["comm.form"],
+            "type": spec.type,
+            "doc": spec.doc,
+        } in row["facts"]
+        assert "comm.form" not in row["unknown_facts"]
+    for sc in left_out:
+        row = rows[sc.name]
+        assert "comm.form" in row["unknown_facts"]
+        assert "comm.form" not in {f["name"] for f in row["facts"]}
+
+
+def test_every_accepted_fact_is_either_known_or_unknown():
+    pack = carveout.load_pack("uk-crypto-promotions")
+    for row in carveout.scenario_records(pack):
+        names = [f["name"] for f in row["facts"]] + row["unknown_facts"]
+        assert sorted(names) == sorted(pack.all_fact_specs())
+
+
 def test_findings_and_rules_evaluated_carry_sha256_cites(records):
     with_findings = [r for r in records if r["findings"]]
     assert with_findings, "the pack should have a scenario that produces findings"

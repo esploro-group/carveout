@@ -148,8 +148,8 @@ scenario's `expect.verdict` and the finding set (rule to kind) equals `expect.fi
 | `scenario`, `description` | the scenario's name, and its description when it has one |
 | `source_file` | the scenario file, relative to the pack |
 | `require_approved` | the scenario's setting, which changes the verdict |
-| `facts` | each known fact as `{name, value, type, doc}`, `type` and `doc` from the pack's fact spec |
-| `unknown_facts` | the declared facts the scenario leaves `null` (unknown facts never pass) |
+| `facts` | each known fact as `{name, value, type, doc}`, `type` and `doc` from the fact spec of the pack that declares it |
+| `unknown_facts` | the declared facts, including those of delegated packs, the scenario leaves `null` (unknown facts never pass) |
 | `expected_verdict`, `verdict` | what the pack expects, and what carveout decided |
 | `decision_id` | the decision's reproducible id |
 | `matches_expectation` | `true` when verdict and findings match the scenario's expectation |
