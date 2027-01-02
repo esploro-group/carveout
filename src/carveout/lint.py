@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .corpus import split_marker_ref
@@ -382,6 +383,22 @@ def static_issues(pack: Pack) -> list[LintIssue]:
                     blocking=False,
                 )
             )
+    if pack.path:
+        pdir = Path(pack.path)
+        for sub in ("rules", "exceptions", "scenarios"):
+            for yml in sorted((pdir / sub).glob("*.yml")):
+                if not yml.is_file():
+                    continue
+                rel = yml.relative_to(pdir).as_posix()
+                out.append(
+                    LintIssue(
+                        "L2",
+                        f"{rel!r} uses '.yml' and is ignored; rename it to '.yaml'",
+                        str(yml),
+                        severity="warning",
+                        blocking=False,
+                    )
+                )
     out.extend(_delegation_issues(pack))
     out.extend(_kleene_warnings(pack))
     for rid, n in Counter(r.id for r in pack.rules).items():

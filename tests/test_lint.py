@@ -7,7 +7,7 @@ from carveout.dsl import PackError, load_pack, pack_from_data
 from carveout.lint import blocking_issues, lint_pack, static_issues
 from carveout.provenance import text_sha256
 
-from .conftest import make_pack, provision, rule
+from .conftest import FIXTURE_CORPUS, make_pack, provision, rule
 
 MARKED_TEXT = "Firms must do X unless the client is a professional, except as provided in (b)."
 
@@ -210,6 +210,45 @@ def test_l2_mica_art_72_dangling_citation_is_caught():
     assert [i.code for i in static_issues(bad)] == ["L2"]
     good = make_pack([rule(cites=["eurlex:MiCA Art 72"])], provisions=provs)
     assert static_issues(good) == []
+
+
+def test_l2_warns_on_ignored_yml_files(tmp_path):
+    pk = write_pack(
+        tmp_path,
+        yaml.safe_dump(
+            [
+                {
+                    "id": "r1",
+                    "title": "t",
+                    "cites": ["eurlex:MiCA Art 7"],
+                    "applies": "a",
+                    "violated": "a",
+                }
+            ]
+        ),
+        header={"corpus": ["eurlex/MiCA"]},
+    )
+    (pk / "exceptions").mkdir()
+    (pk / "scenarios").mkdir()
+    (pk / "rules" / "dir.yml").mkdir()
+    ymls = [
+        pk / "rules" / "extra.yml",
+        pk / "exceptions" / "extra.yml",
+        pk / "scenarios" / "extra.yml",
+    ]
+    ymls[0].write_text("- {id: extra}\n")
+    ymls[1].write_text("- {id: extra}\n")
+    ymls[2].write_text("- {name: extra}\n")
+
+    p = load_pack(pk, corpus_roots=[FIXTURE_CORPUS])
+    issues = lint_pack(p)
+    assert [(i.code, i.severity, i.blocking) for i in issues] == [("L2", "warning", False)] * 3
+    assert {i.file for i in issues} == {str(y) for y in ymls}
+    msgs = "\n".join(i.message for i in issues)
+    assert "'rules/extra.yml'" in msgs
+    assert "'exceptions/extra.yml'" in msgs
+    assert "'scenarios/extra.yml'" in msgs
+    assert blocking_issues(p) == []
 
 
 # --------------------------------------------------------------------------- L3

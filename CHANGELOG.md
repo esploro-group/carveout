@@ -152,6 +152,10 @@ First public version.
 
 ### Fixed
 
+- The Lean exporter and reference evaluator read only `rules/*.yaml` and `exceptions/*.yaml`, like
+  the engine, instead of also reading `*.yml` files that `carveout check` ignores, and
+  `carveout lint` warns when a pack contains ignored `.yml` files (#173).
+
 - The web UI answers `facts_text` that holds a lone surrogate escape (such as `\ud800`) with a
   400 error, instead of a 500 server error (#165).
 
