@@ -44,6 +44,7 @@ def test_public_api_is_exactly_all():
         "__version__",
         "certify",
         "check",
+        "compare_packs",
         "list_packs",
         "load_approvals",
         "load_pack",

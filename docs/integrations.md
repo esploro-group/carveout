@@ -164,6 +164,41 @@ pack's examples: `regllm` turns these rows into `compliance_check` test records 
 Yes/No answers ([regllm#32](https://github.com/esploro-group/regllm/issues/32)), and any other
 harness can read the same file.
 
+## Compare two pack versions
+
+Before deploying an update, run the same examples against both versions. Each argument can
+be a pack id or a directory. Start with the same pack on both sides, then replace the second
+argument with a candidate directory:
+
+<!-- snippet: compare-packs -->
+```sh
+carveout compare us-rule-144 us-rule-144 --json
+```
+
+`carveout.compare_packs(old, new)` returns the same object as `--json`. The `old` and `new`
+headers identify each pack by `pack`, `pack_version` and `pack_digest`. The `rows` array
+is sorted by scenario name. Repeated names are matched by their one-based `occurrence` in
+scenario file order, so no example is overwritten. Each side gives its verdict, findings
+by rule id and any supplied facts that side does not declare (`unknown_facts`). Those facts
+are omitted on that side and no default is assumed.
+
+For a shared name, both runs use the old facts and `require_approved` setting. A change to
+either input sets `inputs_changed`. A scenario present on only one side supplies its inputs
+to both runs and has `change` set to `only_old` or `only_new`.
+
+A move from `violation` towards `escalate` and then `compliant` or `not_applicable` is
+`loosened`. Removing a finding or reducing its severity also counts, even if another rule
+tightened. The reverse is `tightened`. A switch between the two equal-ranked verdicts with
+unchanged findings is `changed`. Otherwise identical results are `same`.
+
+Exit **3** means at least one row has `loosened: true`, including a one-sided scenario.
+Exit **0** means no loosening was found in the examples tested. Invalid packs or scenario
+inputs exit **1**. A comparison does not grant approval.
+
+This check addresses policy drift under [FINOS AIGF RI-24](https://air-governance-framework.finos.org/risks/ri-24_agent-action-authorization-bypass.html).
+[FINOS issue #477](https://github.com/finos/ai-governance-framework/issues/477) proposes
+reviewing changes that loosen decisions before deployment. The proposal has not been merged.
+
 ## CLI in CI/CD and scripts
 
 `carveout check` exits 0 only for `compliant`, so any shell, CI system or hook that treats a
