@@ -92,12 +92,10 @@ class RefPack:
         self.subs: dict[str, RefPack] = {}
         shared: dict[str, dict] = {}
         exc_dir = pack_dir / "exceptions"
-        for f in sorted(list(exc_dir.glob("*.yaml")) + list(exc_dir.glob("*.yml"))):
+        for f in sorted(exc_dir.glob("*.yaml")):
             for e in yaml.safe_load(f.read_text(encoding="utf-8")) or []:
                 shared[e["id"]] = e
-        files = sorted(
-            list((pack_dir / "rules").glob("*.yaml")) + list((pack_dir / "rules").glob("*.yml"))
-        )
+        files = sorted((pack_dir / "rules").glob("*.yaml"))
         for f in files:
             doc = yaml.safe_load(f.read_text(encoding="utf-8")) or []
             for r in [doc] if isinstance(doc, dict) else doc:

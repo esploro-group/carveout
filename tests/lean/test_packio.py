@@ -110,6 +110,35 @@ def test_duplicate_rule_ids(tmp_path):
         packio.load_pack(tmp_path)
 
 
+def test_load_pack_and_digest_ignore_yml_files(tmp_path):
+    write_pack(
+        tmp_path,
+        [{"id": "r", "cites": ["x"], "violated": "a", "exceptions": [{"use": "e"}]}],
+    )
+    (tmp_path / "exceptions").mkdir(exist_ok=True)
+    (tmp_path / "exceptions" / "e.yaml").write_text(
+        yaml.safe_dump([{"id": "e", "status": "marked", "reason": "valid"}])
+    )
+    digest_before = packio.pack_digest(tmp_path)
+
+    (tmp_path / "rules" / "extra.yml").write_text(
+        yaml.safe_dump([{"id": "s", "cites": ["x"], "violated": "a"}])
+    )
+    (tmp_path / "exceptions" / "extra.yml").write_text(
+        yaml.safe_dump([{"id": "e", "status": "marked", "reason": "ignored"}])
+    )
+
+    loaded = packio.load_pack(tmp_path)
+    ref = reference.RefPack(tmp_path)
+    assert [r.id for r in loaded.rules] == ["r"]
+    assert loaded.rules[0].exceptions[0].reason == "valid"
+    assert [r["id"] for r in ref.rules] == ["r"]
+    assert ref.rules[0]["exceptions"][0]["reason"] == "valid"
+    assert not any(p.suffix == ".yml" for p in packio.pack_files(tmp_path))
+    assert not any(p.suffix == ".yml" for p in packio.exception_files(tmp_path))
+    assert packio.pack_digest(tmp_path) == digest_before
+
+
 def test_lean_name_quoting():
     assert lean_name("retail") == "retail"
     assert lean_name("promo.targets_gb") == "«promo.targets_gb»"
