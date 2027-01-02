@@ -152,6 +152,10 @@ First public version.
 
 ### Fixed
 
+- The MCP server reloads a cached pack when a corpus file it cites changes, not only when the
+  pack's own files do, so an approved rule whose cited text changed drops to draft and
+  decision records carry the current `pack_digest` (#193).
+
 - The Lean exporter and reference evaluator read only `rules/*.yaml` and `exceptions/*.yaml`, like
   the engine, instead of also reading `*.yml` files that `carveout check` ignores, and
   `carveout lint` warns when a pack contains ignored `.yml` files (#173).

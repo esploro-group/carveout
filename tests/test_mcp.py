@@ -299,6 +299,91 @@ def test_mcp_cache_invalidates_when_pack_files_change(tmp_path, monkeypatch):
     assert len(calls) == 2
 
 
+RULE_144_NON_AFFILIATE = {
+    "sale.relies_on_rule_144": True,
+    "seller.affiliate": False,
+    "securities.restricted": True,
+    "seller.capacity": "other",
+    "issuer.reporting_90d": True,
+    "issuer.reporting": True,
+    "issuer.filed_reports_12m": True,
+    "issuer.xbrl_submitted_12m": True,
+    "holding.full_months_elapsed": 8,
+    "issuer.shell_status": "never_shell",
+    "sale.part_of_evasion_plan": False,
+}
+
+
+def _copy_rule_144(tmp_path, monkeypatch) -> tuple[Path, Path]:
+    """A copy of us-rule-144 and the vendored corpus, served from a fresh MCP cache."""
+    repo = Path(__file__).resolve().parents[1]
+    dst_pack = tmp_path / "packs" / "us-rule-144"
+    shutil.copytree(repo / "packs" / "us-rule-144", dst_pack)
+    corpus = tmp_path / "vendor" / "lexcore" / "corpus"
+    shutil.copytree(repo / "vendor" / "lexcore" / "corpus", corpus)
+    monkeypatch.setenv("CARVEOUT_PACKS_PATH", str(tmp_path / "packs"))
+    monkeypatch.delenv("CARVEOUT_CORPUS_PATH", raising=False)
+    monkeypatch.setattr(mcp_server, "_PACK_CACHE", {})
+    return dst_pack, corpus
+
+
+def _amend_provision(corpus: Path, provision_id: str) -> None:
+    """Change a provision's text (and its recorded hash), as a corpus refresh would."""
+    from carveout.provenance import text_sha256
+
+    path = corpus / "ecfr" / "17-CFR-230.144.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    (row,) = [r for r in rows if r["id"] == provision_id]
+    row["text"] += " (amended)"
+    row["sha256"] = text_sha256(row["text"])
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def test_mcp_cache_invalidates_when_cited_corpus_changes(tmp_path, monkeypatch):
+    from carveout.dsl import load_pack
+    from carveout.engine import check
+
+    dst_pack, corpus = _copy_rule_144(tmp_path, monkeypatch)
+    args = {"pack": "us-rule-144", "facts": RULE_144_NON_AFFILIATE}
+    before = call("check_action", args)
+
+    _amend_provision(corpus, "ecfr:17-CFR-230.144(d)(1)(ii)")
+
+    after = call("check_action", args)
+    fresh = check(load_pack(dst_pack), RULE_144_NON_AFFILIATE).to_record()
+    assert after["pack_digest"] != before["pack_digest"]
+    assert after["pack_digest"] == fresh["pack_digest"]
+    assert after["decision_id"] == fresh["decision_id"]
+
+
+def test_mcp_approved_rule_drops_to_draft_when_cited_text_changes(tmp_path, monkeypatch):
+    """An approved rule whose cited text changed no longer counts as approved, even when the
+    pack was loaded (and cached) before the change."""
+    from carveout.dsl import load_pack
+
+    dst_pack, corpus = _copy_rule_144(tmp_path, monkeypatch)
+    rules_file = dst_pack / "rules" / "144.yaml"
+    index = load_pack(dst_pack).corpus_index
+    rules = yaml.safe_load(rules_file.read_text(encoding="utf-8"))
+    for rule in rules:
+        cites = list(rule["cites"])
+        for ex in rule.get("exceptions") or []:
+            cites += [c for c in ex.get("cites") or [] if c not in cites]
+        rule["status"] = "approved"
+        rule["review"] = {"by": "test", "at": "2027-01-01", "notes": None}
+        rule["cited_sha256"] = {c: index.sha256_of(c) for c in cites}
+    rules_file.write_text(yaml.safe_dump(rules, sort_keys=False), encoding="utf-8")
+
+    args = {"pack": "us-rule-144", "facts": RULE_144_NON_AFFILIATE}
+    assert call("check_action", args)["verdict"] == "compliant"
+
+    _amend_provision(corpus, "ecfr:17-CFR-230.144(d)(1)(ii)")
+
+    after = call("check_action", args)
+    assert after["verdict"] == "escalate"
+    assert after["unapproved_rules"] == ["us.144.d.holding_period"]
+
+
 def test_describe_facts_matches_declarations():
     pack = "us-rule-144"
     path = Path(__file__).resolve().parents[1] / "packs" / pack / "pack.yaml"
