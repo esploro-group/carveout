@@ -10,6 +10,7 @@ First public version.
 
 ### Added
 
+- `CarveoutAdkPlugin`: gate Google ADK tool calls on rule-pack verdicts ([#195](https://github.com/esploro-group/carveout/issues/195)).
 - `carveout compare OLD NEW` runs both versions of a pack on the same scenarios and lists every
   changed verdict, exiting non-zero when a change loosens one (FINOS AIGF RI-24,
   [#189](https://github.com/esploro-group/carveout/issues/189)).
