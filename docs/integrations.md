@@ -13,6 +13,7 @@ from the code.
 | [Local HTTP API](#local-http-api) | a local tool or another language needs JSON over HTTP | `curl -X POST http://127.0.0.1:8765/api/check ...` | `test_http_snippets` |
 | [Decision records](#decision-records-for-audit) | you need an audit trail you can verify later | `carveout.verify_record(record)` | `test_decision_record_snippet_is_real`, `test_decision_id_is_deterministic_across_surfaces` |
 | [Lean certificates](#certify-a-decision-in-lean) | a decision must be checked by a proof kernel | `carveout.certify(pack, facts)` | `test_certify_snippet` (Lean job) |
+| [Google ADK](#google-adk) | your Google ADK agent's tool calls should pass a rule pack | `CarveoutAdkPlugin("uk-financial-promotion", facts_from)` | `test_adk_plugin_snippet`, `test_adk_plugin_gates_tool_calls` |
 | [regulog](#agent-frameworks-regulog) | you use LangChain, LangGraph, CrewAI, AutoGen or the Claude Agent SDK | see [regulog](https://github.com/esploro-group/regulog) | (in regulog) |
 
 > **Draft rules, no legal review.** Every bundled rule is `status: draft`. By default
@@ -642,12 +643,49 @@ assert cert.passed  # the Lean kernel checked: this pack decides these facts thi
 print(cert.decision.verdict, cert.decision.decision_id, cert.cert_sha256)
 ```
 
+## Google ADK
+
+Install the `google-adk` extra (`pip install 'carveout[google-adk]'`, Python 3.11+) and register
+`CarveoutAdkPlugin` on your ADK `App` passed to `Runner` or `InMemoryRunner`. Before a gated tool runs,
+`before_tool_callback` turns the tool arguments into facts with `facts_from`, checks them against
+`pack`, records `decision_id`, `verdict`, `rule_ids` and `require_approved` in
+`tool_context.state["carveout"]`, and blocks anything other than `compliant` or `not_applicable`
+(including errors in `facts_from` or `check`). Pass `require_approved=True` (the default) in
+production, and `tools={"..."}` to limit which tools are gated.
+
+<!-- snippet: adk-plugin -->
+```python
+from google.adk.agents import LlmAgent
+from google.adk.apps import App
+from google.adk.runners import InMemoryRunner
+
+from carveout.adk import CarveoutAdkPlugin
+
+
+def send_promotion(channel: str) -> dict[str, str]:
+    return {"status": "sent", "channel": channel}
+
+
+def facts_from(tool_name: str, tool_args: dict) -> dict:
+    return {"comm.in_course_of_business": True, **tool_args}
+
+
+plugin = CarveoutAdkPlugin(
+    "uk-financial-promotion",
+    facts_from,
+    tools={"send_promotion"},
+)
+agent = LlmAgent(name="promo_agent", model="gemini-2.5-flash", tools=[send_promotion])
+app = App(name="promo_app", root_agent=agent, plugins=[plugin])
+runner = InMemoryRunner(app=app)
+```
+
 ## Agent frameworks: regulog
 
 carveout is the regulation-accuracy core: rule packs that cite verbatim, hash-pinned text, a
-fail-closed engine, decision records and Lean certificates. It has no framework adapters on
-purpose. Agents reach it through MCP (any MCP-capable framework), Python, the CLI or HTTP, as
-above.
+fail-closed engine, decision records and Lean certificates. Beyond `carveout[google-adk]` for
+Google ADK above, agents reach it through MCP (any MCP-capable framework), Python, the CLI or
+HTTP.
 
 [regulog](https://github.com/esploro-group/regulog) is the agent-framework layer: adapters for
 LangChain, LangGraph, CrewAI, AutoGen and the Claude Agent SDK.

@@ -146,8 +146,10 @@ gate = ComplianceGate(
 `regulog[carveout]` makes a carveout pack a regulog backend (`--rules-pack carveout:<pack-id>`
 on its CLI, `rules_pack` on its server): a guarded tool runs only when carveout says `compliant`
 (`released` in regulog), and anything else comes back to the agent as `blocked` or `escalated`,
-with the statute text and the `decision_id`. carveout itself ships no agent-framework adapters, on
-purpose. Install it with `uv sync --all-packages --all-extras` in a regulog checkout (carveout
+with the statute text and the `decision_id`. carveout also ships a first-party
+[Google ADK plugin](docs/integrations.md#google-adk) (`carveout[google-adk]`, Python 3.11+);
+[regulog](https://github.com/esploro-group/regulog) provides the adapters for the other frameworks.
+Install it with `uv sync --all-packages --all-extras` in a regulog checkout (carveout
 needs Python 3.10+). Both projects are experimental: carveout's packs have had no legal review,
 and regulog's sample rules are paraphrases.
 
@@ -352,13 +354,15 @@ and every code block there is run by the test suite.
 | [Local HTTP API](docs/integrations.md#local-http-api) | a local tool or another language needs JSON over HTTP | `curl -X POST http://127.0.0.1:8765/api/check ...` | `test_http_snippets` |
 | [Decision records](docs/integrations.md#decision-records-for-audit) | you need an audit trail you can verify later | `carveout.verify_record(record)` | `test_decision_record_snippet_is_real`, `test_decision_id_is_deterministic_across_surfaces` |
 | [Lean certificates](docs/integrations.md#certify-a-decision-in-lean) | a decision must be checked by a proof kernel | `carveout.certify(pack, facts)` | `test_certify_snippet` (Lean job) |
+| [Google ADK](docs/integrations.md#google-adk) | your Google ADK agent's tool calls should pass a rule pack | `CarveoutAdkPlugin("uk-financial-promotion", facts_from)` | `test_adk_plugin_snippet`, `test_adk_plugin_gates_tool_calls` |
 | [regulog](docs/integrations.md#agent-frameworks-regulog) | you use LangChain, LangGraph, CrewAI, AutoGen or the Claude Agent SDK | see [regulog](https://github.com/esploro-group/regulog) | (in regulog) |
 | [shadowdesk](https://github.com/esploro-group/shadowdesk) | a trading agent's crypto orders should be checked for market abuse | `shadowdesk setup` installs carveout; the stack desk runs `eu-mica-market-abuse` on every crypto proposal | (in shadowdesk) |
 
 shadowdesk uses the pack as an **advisory** check: it journals the full decision record, but the verdict never changes its risk gate's answer while the pack's rules are drafts.
 
-carveout has no agent-framework adapters on purpose: frameworks reach it through MCP, Python, the
-CLI or HTTP, and [regulog](https://github.com/esploro-group/regulog) provides the adapters
+Beyond `CarveoutAdkPlugin` (`carveout[google-adk]`) for Google ADK, frameworks reach carveout
+through MCP, Python, the CLI or HTTP, and [regulog](https://github.com/esploro-group/regulog)
+provides adapters for the other frameworks
 (`regulog[carveout]` runs carveout packs as a regulog backend: see
 [regulog's carveout page](https://github.com/esploro-group/regulog/blob/main/documentation/docs/carveout.md)).
 

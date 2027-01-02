@@ -67,6 +67,7 @@ KNOWN = {
     "decision-verify",
     "decision-sign-cli",
     "python-certify",  # run by tests/lean/test_integrations_certify.py (needs Lean)
+    "adk-plugin",  # run by tests/test_adk.py (needs google-adk, Python >= 3.11)
 }
 
 needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv not installed")
