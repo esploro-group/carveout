@@ -19,6 +19,7 @@ Everything else in the package is internal and may change between versions.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,10 +28,18 @@ from typing import Any
 from .dsl import load_approvals as load_approvals
 from .dsl import load_pack as _load_pack_dir
 from .dsl import resolve_pack
-from .engine import Decision, PackInvalid, _cites, check, effective_statuses
+from .engine import (
+    Decision,
+    PackInvalid,
+    _cites,
+    check,
+    effective_statuses,
+    normalise_facts,
+)
 from .lint import blocking_issues
 from .model import ApprovalOverlay, Pack
 from .provenance import decision_id as _decision_id
+from .provenance import pack_digest
 
 
 def load_pack(
@@ -172,6 +181,88 @@ def scenario_records(pack: Pack | str | Path) -> list[dict[str, Any]]:
             record["description"] = sc.description
         out.append(record)
     return out
+
+
+def _classify_change(
+    old: str, new: str, old_findings: dict[str, str], new_findings: dict[str, str]
+) -> str:
+    """Compare the overall verdict and each rule. A relaxation always needs review."""
+    rank = {"compliant": 0, "not_applicable": 0, "escalate": 1, "violation": 2}
+    shifts = [rank[new] - rank[old]]
+    for rule in old_findings.keys() | new_findings.keys():
+        before = rank[old_findings[rule]] if rule in old_findings else 0
+        after = rank[new_findings[rule]] if rule in new_findings else 0
+        shifts.append(after - before)
+    if min(shifts) < 0:
+        return "loosened"
+    if max(shifts) > 0:
+        return "tightened"
+    return "same" if old == new else "changed"
+
+
+def _comparison_inputs(pack: Pack) -> dict[tuple[str, int], tuple[dict[str, Any], bool]]:
+    issues = blocking_issues(pack)
+    if issues:
+        raise PackInvalid(issues)
+    # Names can repeat even within a single scenario file (e.g. us-market-access).
+    counts: Counter[str] = Counter()
+    cases = {}
+    for sc in pack.scenarios:
+        counts[sc.name] += 1
+        cases[sc.name, counts[sc.name]] = (normalise_facts(pack, sc.facts), sc.require_approved)
+    return cases
+
+
+def _comparison_result(pack: Pack, facts: dict[str, Any], require_approved: bool) -> dict[str, Any]:
+    specs = pack.all_fact_specs()
+    decision = check(
+        pack,
+        {key: value for key, value in facts.items() if key in specs},
+        require_approved=require_approved,
+        decided_at="1970-01-01T00:00:00Z",
+    )
+    return {
+        "verdict": decision.verdict.value,
+        "findings": dict(sorted((f.rule, f.kind) for f in decision.findings)),
+        "unknown_facts": sorted(facts.keys() - specs.keys()),
+    }
+
+
+def compare_packs(old: Pack | str | Path, new: Pack | str | Path) -> dict[str, Any]:
+    """Run the union of named scenarios on both packs, holding the inputs fixed.
+
+    For shared names the old inputs win, so editing an example cannot hide a changed
+    decision. A one-sided example keeps its presence label even if the verdict weakens.
+    """
+    before, after = _pack(old), _pack(new)
+    left, right = _comparison_inputs(before), _comparison_inputs(after)
+    rows = []
+    for key in sorted(left.keys() | right.keys()):
+        facts, require_approved = left[key] if key in left else right[key]
+        a = _comparison_result(before, facts, require_approved)
+        b = _comparison_result(after, facts, require_approved)
+        change = _classify_change(a["verdict"], b["verdict"], a["findings"], b["findings"])
+        label = change
+        if key not in left:
+            label = "only_new"
+        elif key not in right:
+            label = "only_old"
+        rows.append(
+            {
+                "scenario": key[0],
+                "occurrence": key[1],
+                "old": a,
+                "new": b,
+                "inputs_changed": key in left and key in right and left[key] != right[key],
+                "change": label,
+                "loosened": change == "loosened",
+            }
+        )
+
+    def identity(pack: Pack) -> dict[str, str]:
+        return {"pack": pack.pack, "pack_version": pack.version, "pack_digest": pack_digest(pack)}
+
+    return {"old": identity(before), "new": identity(after), "rows": rows}
 
 
 def certify(

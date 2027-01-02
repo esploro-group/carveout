@@ -249,6 +249,54 @@ def scenarios_cmd(
             typer.echo(json.dumps(record, ensure_ascii=False))
 
 
+@app.command("compare")
+def compare_cmd(
+    old_pack: PackArg, new_pack: PackArg, corpus: CorpusOpt = None, as_json: JsonOpt = False
+) -> None:
+    """Run both packs on the same scenarios. Exit 3 if any decision loosened."""
+    from .api import compare_packs
+
+    old = _load(old_pack, corpus, as_json)
+    new = _load(new_pack, corpus, as_json)
+    try:
+        report = compare_packs(old, new)
+    except PackInvalid as e:
+        raise _fail(
+            f"error: cannot compare packs: {e}", as_json=as_json, kind="pack_invalid"
+        ) from None
+    except InputError as e:
+        raise _fail(
+            f"error: invalid scenario: {e}", as_json=as_json, kind="invalid_facts"
+        ) from None
+    if as_json:
+        _dump(report)
+    else:
+        for side in ("old", "new"):
+            pack = report[side]
+            typer.echo(f"{side}: {pack['pack']} {pack['pack_version']} {pack['pack_digest']}")
+        for row in report["rows"]:
+            label = row["change"]
+            if row["occurrence"] > 1:
+                label += f", occurrence {row['occurrence']}"
+            if row["loosened"] and row["change"] != "loosened":
+                label += ", loosened"
+            if row["inputs_changed"]:
+                label += ", inputs changed (using old inputs)"
+            typer.echo(f"{row['scenario']} [{label}]")
+            for side in ("old", "new"):
+                result = row[side]
+                findings = ", ".join(f"{k}={v}" for k, v in result["findings"].items())
+                unknown = ", ".join(result["unknown_facts"])
+                line = f"  {side}: {result['verdict']}"
+                if findings:
+                    line += f" ({findings})"
+                if unknown:
+                    line += f" (unknown: {unknown})"
+                typer.echo(line)
+    if any(row["loosened"] for row in report["rows"]):
+        raise typer.Exit(3)
+
+
 def _read_facts(path: Path, as_json: bool = False) -> dict[str, Any]:
     try:
         text = sys.stdin.read() if str(path) == "-" else path.read_text(encoding="utf-8")

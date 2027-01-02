@@ -16,6 +16,7 @@ __version__ = "0.1.0"
 from .api import (
     Certificate,
     certify,
+    compare_packs,
     load_approvals,
     load_pack,
     scenario_records,
@@ -42,6 +43,7 @@ __all__ = [
     "__version__",
     "certify",
     "check",
+    "compare_packs",
     "list_packs",
     "load_approvals",
     "load_pack",

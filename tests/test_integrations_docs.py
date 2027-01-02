@@ -52,6 +52,7 @@ KNOWN = {
     "python-example-core",
     "shell-gate",
     "scenario-export",
+    "compare-packs",
     "github-actions",
     "pre-commit",
     "mcp-claude-code",
@@ -528,6 +529,14 @@ def test_decision_sign_cli_snippet(tmp_path):
     assert proc.stdout.count("verify: FAILED") == 1
     assert (tmp_path / "audit-key.key").is_file() and (tmp_path / "audit-key.pub").is_file()
     assert json.loads((tmp_path / "decision.sig.json").read_text())["algorithm"] == "ed25519"
+
+
+def test_compare_packs_snippet():
+    proc = bash(SNIPPETS["compare-packs"].body, REPO)
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(proc.stdout)
+    assert report["old"] == report["new"]
+    assert report["rows"] and all(row["change"] == "same" for row in report["rows"])
 
 
 def test_scenario_export_snippet():

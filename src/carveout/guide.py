@@ -98,6 +98,13 @@ GUIDE: dict[str, Any] = {
             "json": True,
         },
         {
+            "name": "compare",
+            "usage": "carveout compare OLD_PACK NEW_PACK [--json]",
+            "does": "Compare both packs on the same scenarios. Exit 3 if a verdict or finding "
+            "loosened, 0 otherwise. Invalid packs or inputs exit 1.",
+            "json": True,
+        },
+        {
             "name": "check",
             "usage": "carveout check <pack> --facts FILE|- [--no-require-approved] "
             "[--approvals FILE] [--sign KEYFILE --sign-out SIGFILE] [--json]",

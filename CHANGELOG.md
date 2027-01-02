@@ -10,6 +10,9 @@ First public version.
 
 ### Added
 
+- `carveout compare OLD NEW` runs both versions of a pack on the same scenarios and lists every
+  changed verdict, exiting non-zero when a change loosens one (FINOS AIGF RI-24,
+  [#189](https://github.com/esploro-group/carveout/issues/189)).
 - Evidence for facts ([#126](https://github.com/esploro-group/carveout/issues/126)): an optional
   top-level `evidence` key in a facts file (also `check(..., evidence=...)`) maps a fact name to
   where it was read from (`system`, `ref`, optional `span` `{start, end}` and optional `sha256`;
