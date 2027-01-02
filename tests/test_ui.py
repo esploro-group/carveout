@@ -263,6 +263,16 @@ def test_check_deeply_nested_facts_are_a_400_not_a_500(client):
     assert r.status_code == 400 and "nested too deeply" in r.json()["error"]
 
 
+def test_check_lone_surrogate_facts_text_is_a_400_not_a_500(client):
+    # Raw JSON text, so the \ud800 escape reaches the server unchanged:
+    # json.loads keeps the lone surrogate in the str, and measuring the
+    # size of facts_text must not blow up trying to encode it as UTF-8.
+    body = '{"pack": "us-rule-144", "facts_text": "a: \\ud800"}'
+    r = client.post("/api/check", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 400 and "surrogate" in r.json()["error"]
+    no_paths(r)
+
+
 def test_mcp_view_is_a_real_call(client):
     r = client.get("/api/mcp")
     m = r.json()
