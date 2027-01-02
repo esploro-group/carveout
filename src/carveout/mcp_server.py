@@ -25,7 +25,7 @@ from mcp.types import ToolAnnotations
 from pydantic import StrictBool
 
 from . import __version__
-from .dsl import PackError, list_packs, load_pack
+from .dsl import PackError, corpus_roots_for, list_packs, load_pack
 from .engine import InputError, PackInvalid, check
 from .lint import explain_rule as _explain_rule
 from .lint import lint_pack as _lint_pack
@@ -53,11 +53,12 @@ server = MCPServer(
 )
 
 
-_PackStamp = tuple[tuple[Path, tuple[tuple[str, int, int], ...]], ...]
+_Stamp = tuple[tuple[str, int, int], ...]
+_PackStamp = tuple[tuple[Path, _Stamp], ...]
 _PACK_CACHE: dict[Path, tuple[_PackStamp, Any]] = {}
 
 
-def _dir_stamp(pack_dir: Path) -> tuple[tuple[str, int, int], ...]:
+def _dir_stamp(pack_dir: Path) -> _Stamp:
     root = pack_dir.resolve()
     entries: list[tuple[str, int, int]] = []
     for path in sorted(root.rglob("*")):
@@ -70,8 +71,20 @@ def _dir_stamp(pack_dir: Path) -> tuple[tuple[str, int, int], ...]:
     return tuple(entries)
 
 
-def _pack_dirs(pack: Any, root: Path) -> list[Path]:
-    dirs: set[Path] = {root}
+def _stamp(path: Path) -> _Stamp:
+    """A pack directory's files, or a single corpus file (empty while it does not exist)."""
+    if path.is_dir():
+        return _dir_stamp(path)
+    try:
+        st = path.stat()
+    except OSError:
+        return ()
+    return ((path.name, st.st_mtime_ns, st.st_size),)
+
+
+def _packs(pack: Any) -> list[Any]:
+    """The pack and, transitively, the packs it delegates to."""
+    out: list[Any] = []
     stack = [pack]
     seen_ids: set[int] = set()
     while stack:
@@ -79,14 +92,26 @@ def _pack_dirs(pack: Any, root: Path) -> list[Path]:
         if id(cur) in seen_ids:
             continue
         seen_ids.add(id(cur))
-        p_path = getattr(cur, "_path", None)
-        if p_path:
-            dirs.add(Path(p_path).resolve())
+        out.append(cur)
         delegates = getattr(cur, "_delegates", None) or {}
-        for sub in delegates.values():
-            if sub is not None:
-                stack.append(sub)
-    return sorted(dirs)
+        stack.extend(sub for sub in delegates.values() if sub is not None)
+    return out
+
+
+def _dependencies(pack: Any, root: Path) -> list[Path]:
+    """Everything a loaded pack was read from: the directories of the pack and its delegates,
+    and every corpus file each of them could cite, in each corpus root (so a corpus doc that
+    changes, appears in an earlier root or goes away also invalidates the cache)."""
+    deps: set[Path] = {root}
+    for cur in _packs(pack):
+        p_path = getattr(cur, "_path", None)
+        if not p_path:
+            continue
+        pack_dir = Path(p_path).resolve()
+        deps.add(pack_dir)
+        for corpus_root in corpus_roots_for(cur, pack_dir):
+            deps.update((Path(corpus_root) / f"{doc}.jsonl").resolve() for doc in cur.corpus)
+    return sorted(deps)
 
 
 def _load_dir(pack_dir: Path) -> Any:
@@ -94,10 +119,10 @@ def _load_dir(pack_dir: Path) -> Any:
     cached = _PACK_CACHE.get(resolved)
     if cached is not None:
         dep_stamps, pack = cached
-        if tuple((d, _dir_stamp(d)) for d, _ in dep_stamps) == dep_stamps:
+        if tuple((d, _stamp(d)) for d, _ in dep_stamps) == dep_stamps:
             return pack
     loaded = load_pack(resolved)
-    dep_stamps = tuple((d, _dir_stamp(d)) for d in _pack_dirs(loaded, resolved))
+    dep_stamps = tuple((d, _stamp(d)) for d in _dependencies(loaded, resolved))
     _PACK_CACHE[resolved] = (dep_stamps, loaded)
     return loaded
 
